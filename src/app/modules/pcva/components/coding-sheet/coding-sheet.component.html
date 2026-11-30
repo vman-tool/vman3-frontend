@@ -58,109 +58,95 @@
         </mat-panel-title>
       </mat-expansion-panel-header>
 
-      <!-- Column headers -->
-      <div class="form-row mt-2">
-        <div class="col-4"></div>
-        <div class="col-5 field-label">Cause of death</div>
-        <div class="col-3 field-label">Time interval from onset to death</div>
-      </div>
+      <!-- Part 1: causes a–d, in one grid so header labels stay aligned with
+           every row's dropdown/time-interval column, and the instruction
+           note spans all four rows instead of repeating. -->
+      <div class="part1-grid">
+        <div class="note-col"></div>
+        <div class="cause-col field-label">Cause of death</div>
+        <div class="time-col field-label">Time interval from onset to death</div>
 
-      <!-- Rows a–d -->
-      <div class="form-row" style="align-items: flex-start;">
-
-        <!-- Left instruction column -->
-        <div class="col-4 field-note">
+        <div class="note-col field-note" style="grid-row: span 4;">
           Report disease or condition leading to death.<br>
           Report event chain in due order (if applicable).<br>
           State the underlying cause on the lowest field.
         </div>
 
-        <!-- Right: cause rows -->
-        <div class="col-8">
+        <!-- Row a -->
+        <div class="cause-col row-a flex-row">
+          <span class="row-prefix">a:</span>
+          <app-searchable-multi-select
+            class="flex-1 compact-select"
+            (change)="frameA.a = $event"
+            [selectedOptions]="selectedA"
+            [options]="icdCodes!"
+            [placeholder]="'Select Disease'"
+            [multiSelect]="false">
+          </app-searchable-multi-select>
+        </div>
+        <div class="time-col">
+          <input type="text" name="timeinterval_a" [(ngModel)]="frameA.timeinterval_a" class="form-input">
+        </div>
 
-          <!-- Row a -->
-          <div class="form-row mb-2">
-            <div class="col-9 flex-row">
-              <span class="row-prefix">a:</span>
-              <app-searchable-multi-select
-                class="flex-1"
-                (change)="frameA.a = $event"
-                [selectedOptions]="selectedA"
-                [options]="icdCodes!"
-                [placeholder]="'Select Disease'"
-                [multiSelect]="false">
-              </app-searchable-multi-select>
-            </div>
-            <div class="col-3">
-              <input type="text" name="timeinterval_a" [(ngModel)]="frameA.timeinterval_a" class="form-input">
-            </div>
-          </div>
+        <!-- Row b -->
+        <div class="cause-col row-b flex-row">
+          <span class="row-prefix">b:</span>
+          <app-searchable-multi-select
+            class="flex-1 compact-select"
+            (change)="frameA.b = $event"
+            [selectedOptions]="selectedB"
+            [options]="icdCodes!"
+            [placeholder]="'Select Disease'"
+            [multiSelect]="false">
+          </app-searchable-multi-select>
+        </div>
+        <div class="time-col">
+          <input type="text" name="timeinterval_b" [(ngModel)]="frameA.timeinterval_b" class="form-input">
+        </div>
 
-          <!-- Row b -->
-          <div class="form-row mb-2">
-            <div class="col-9 flex-row">
-              <span class="row-prefix">b:</span>
-              <app-searchable-multi-select
-                class="flex-1"
-                (change)="frameA.b = $event"
-                [selectedOptions]="selectedB"
-                [options]="icdCodes!"
-                [placeholder]="'Select Disease'"
-                [multiSelect]="false">
-              </app-searchable-multi-select>
-            </div>
-            <div class="col-3">
-              <input type="text" name="timeinterval_b" [(ngModel)]="frameA.timeinterval_b" class="form-input">
-            </div>
-          </div>
+        <!-- Row c -->
+        <div class="cause-col row-c flex-row">
+          <span class="row-prefix">c:</span>
+          <app-searchable-multi-select
+            class="flex-1 compact-select"
+            (change)="frameA.c = $event"
+            [selectedOptions]="selectedC"
+            [options]="icdCodes!"
+            [placeholder]="'Select Disease'"
+            [multiSelect]="false">
+          </app-searchable-multi-select>
+        </div>
+        <div class="time-col">
+          <input type="text" name="timeinterval_c" [(ngModel)]="frameA.timeinterval_c" class="form-input">
+        </div>
 
-          <!-- Row c -->
-          <div class="form-row mb-2">
-            <div class="col-9 flex-row">
-              <span class="row-prefix">c:</span>
-              <app-searchable-multi-select
-                class="flex-1"
-                (change)="frameA.c = $event"
-                [selectedOptions]="selectedC"
-                [options]="icdCodes!"
-                [placeholder]="'Select Disease'"
-                [multiSelect]="false">
-              </app-searchable-multi-select>
-            </div>
-            <div class="col-3">
-              <input type="text" name="timeinterval_c" [(ngModel)]="frameA.timeinterval_c" class="form-input">
-            </div>
-          </div>
-
-          <!-- Row d -->
-          <div class="form-row mb-2">
-            <div class="col-9 flex-row">
-              <span class="row-prefix">d:</span>
-              <app-searchable-multi-select
-                class="flex-1"
-                (change)="frameA.d = $event"
-                [selectedOptions]="selectedD"
-                [options]="icdCodes!"
-                [placeholder]="'Select Disease'"
-                [multiSelect]="false">
-              </app-searchable-multi-select>
-            </div>
-            <div class="col-3">
-              <input type="text" name="timeinterval_d" [(ngModel)]="frameA.timeinterval_d" class="form-input">
-            </div>
-          </div>
-
+        <!-- Row d -->
+        <div class="cause-col row-d flex-row">
+          <span class="row-prefix">d:</span>
+          <app-searchable-multi-select
+            class="flex-1 compact-select"
+            (change)="frameA.d = $event"
+            [selectedOptions]="selectedD"
+            [options]="icdCodes!"
+            [placeholder]="'Select Disease'"
+            [multiSelect]="false">
+          </app-searchable-multi-select>
+        </div>
+        <div class="time-col">
+          <input type="text" name="timeinterval_d" [(ngModel)]="frameA.timeinterval_d" class="form-input">
         </div>
       </div>
 
-      <!-- Other significant conditions -->
+      <!-- Part 2: other significant conditions - 2 columns, most of the
+           width given to the multi-select so option text has room. -->
       <div class="form-divider"></div>
       <div class="form-row mt-2">
-        <div class="col-4 field-label">
+        <div class="col-3 field-label">
           Other significant conditions contributing to death
         </div>
-        <div class="col-8">
+        <div class="col-9">
           <app-searchable-multi-select
+            class="compact-select"
             (change)="setContributories($event)"
             [selectedOptions]="selectedContributories || []"
             [options]="icdCodes!"
@@ -183,95 +169,102 @@
         </mat-panel-title>
       </mat-expansion-panel-header>
 
-      <!-- Surgery performed -->
-      <div class="form-row mt-2">
-        <div class="col-6 field-label">Was surgery performed within the last weeks?</div>
-        <div class="col-2">
-          <label class="radio-label">
-            <input type="radio" [(ngModel)]="frameB.surgeryPerformed" name="surgery_performed" value="yes"> Yes
-          </label>
-        </div>
-        <div class="col-2">
-          <label class="radio-label">
-            <input type="radio" [(ngModel)]="frameB.surgeryPerformed" name="surgery_performed" value="no"> No
-          </label>
-        </div>
-        <div class="col-2">
-          <label class="radio-label">
-            <input type="radio" [(ngModel)]="frameB.surgeryPerformed" name="surgery_performed" value="unknown"> Unknown
-          </label>
-        </div>
-      </div>
+      <!-- ── Frame B sub-sections ──────────────────────────────────────────
+           Plain section headings (title + horizontal rule) instead of a
+           nested accordion - adapted from how the international MCCD form
+           lays out Part II: each block is a fixed, always-visible section
+           with its own rule, not something a user needs to expand to find.
+           Collapsing no longer being available to control height, the
+           whole group - starting with Surgery/Autopsy, the first section -
+           scrolls internally instead of pushing the rest of the coding
+           sheet down. -->
+      <div class="subsections-scroll">
 
-      <!-- Surgery date -->
-      <div class="form-row mt-2">
-        <div class="col-6 field-label">If yes, please specify the date of the surgery</div>
-        <div class="col-6">
-          <input type="date" class="form-input" name="surgery_date" [(ngModel)]="frameB.surgeryDate">
-        </div>
-      </div>
+        <!-- Surgery/Autopsy Information -->
+        <div class="sub-section">
+          <div class="sub-section-heading">Surgery/Autopsy Information</div>
 
-      <!-- Surgery reason -->
-      <div class="form-row mt-2">
-        <div class="col-6 field-label">If yes, please specify the reasons of the surgery (disease or condition)</div>
-        <div class="col-6">
-          <textarea class="form-input form-textarea" name="surgery_reason" [(ngModel)]="frameB.surgeryReasons"></textarea>
-        </div>
-      </div>
+          <!-- Surgery performed -->
+          <div class="form-row mt-2">
+            <div class="col-6 field-label">Was surgery performed within the last weeks?</div>
+            <div class="col-2">
+              <label class="radio-label">
+                <input type="radio" [(ngModel)]="frameB.surgeryPerformed" name="surgery_performed" value="yes"> Yes
+              </label>
+            </div>
+            <div class="col-2">
+              <label class="radio-label">
+                <input type="radio" [(ngModel)]="frameB.surgeryPerformed" name="surgery_performed" value="no"> No
+              </label>
+            </div>
+            <div class="col-2">
+              <label class="radio-label">
+                <input type="radio" [(ngModel)]="frameB.surgeryPerformed" name="surgery_performed" value="unknown"> Unknown
+              </label>
+            </div>
+          </div>
 
-      <!-- Autopsy requested -->
-      <div class="form-row mt-2">
-        <div class="col-6 field-label">Was an autopsy requested?</div>
-        <div class="col-2">
-          <label class="radio-label">
-            <input type="radio" [(ngModel)]="frameB.autopsyRequested" name="autopsy_requested" value="yes"> Yes
-          </label>
-        </div>
-        <div class="col-2">
-          <label class="radio-label">
-            <input type="radio" [(ngModel)]="frameB.autopsyRequested" name="autopsy_requested" value="no"> No
-          </label>
-        </div>
-        <div class="col-2">
-          <label class="radio-label">
-            <input type="radio" [(ngModel)]="frameB.autopsyRequested" name="autopsy_requested" value="unknown"> Unknown
-          </label>
-        </div>
-      </div>
+          <!-- Surgery date -->
+          <div class="form-row mt-2">
+            <div class="col-6 field-label">If yes, please specify the date of the surgery</div>
+            <div class="col-6">
+              <input type="date" class="form-input" name="surgery_date" [(ngModel)]="frameB.surgeryDate">
+            </div>
+          </div>
 
-      <!-- Findings used -->
-      <div class="form-row mt-2">
-        <div class="col-6 field-label">If yes, were the findings used in the certification?</div>
-        <div class="col-2">
-          <label class="radio-label">
-            <input type="radio" [(ngModel)]="frameB.wereFindingsUsedInCertification" name="findings_used" value="yes"> Yes
-          </label>
-        </div>
-        <div class="col-2">
-          <label class="radio-label">
-            <input type="radio" [(ngModel)]="frameB.wereFindingsUsedInCertification" name="findings_used" value="no"> No
-          </label>
-        </div>
-        <div class="col-2">
-          <label class="radio-label">
-            <input type="radio" [(ngModel)]="frameB.wereFindingsUsedInCertification" name="findings_used" value="unknown"> Unknown
-          </label>
-        </div>
-      </div>
+          <!-- Surgery reason -->
+          <div class="form-row mt-2">
+            <div class="col-6 field-label">If yes, please specify the reasons of the surgery (disease or condition)</div>
+            <div class="col-6">
+              <textarea class="form-input form-textarea" name="surgery_reason" [(ngModel)]="frameB.surgeryReasons"></textarea>
+            </div>
+          </div>
 
-      <!-- ── Sub-accordions inside Frame B ──────────────────────────────── -->
-      <mat-accordion class="sub-accordion-wrap">
+          <!-- Autopsy requested -->
+          <div class="form-row mt-2">
+            <div class="col-6 field-label">Was an autopsy requested?</div>
+            <div class="col-2">
+              <label class="radio-label">
+                <input type="radio" [(ngModel)]="frameB.autopsyRequested" name="autopsy_requested" value="yes"> Yes
+              </label>
+            </div>
+            <div class="col-2">
+              <label class="radio-label">
+                <input type="radio" [(ngModel)]="frameB.autopsyRequested" name="autopsy_requested" value="no"> No
+              </label>
+            </div>
+            <div class="col-2">
+              <label class="radio-label">
+                <input type="radio" [(ngModel)]="frameB.autopsyRequested" name="autopsy_requested" value="unknown"> Unknown
+              </label>
+            </div>
+          </div>
 
-        <!-- Sub A: Manner of death -->
-        <mat-expansion-panel
-          (opened)="subPanelAOpenState.set(true)"
-          (closed)="subPanelAOpenState.set(false)"
-          hideToggle>
-          <mat-expansion-panel-header>
-            <mat-panel-title>
-              {{ subPanelAOpenState() ? '▼' : '▶' }} Manner of death
-            </mat-panel-title>
-          </mat-expansion-panel-header>
+          <!-- Findings used -->
+          <div class="form-row mt-2">
+            <div class="col-6 field-label">If yes, were the findings used in the certification?</div>
+            <div class="col-2">
+              <label class="radio-label">
+                <input type="radio" [(ngModel)]="frameB.wereFindingsUsedInCertification" name="findings_used" value="yes"> Yes
+              </label>
+            </div>
+            <div class="col-2">
+              <label class="radio-label">
+                <input type="radio" [(ngModel)]="frameB.wereFindingsUsedInCertification" name="findings_used" value="no"> No
+              </label>
+            </div>
+            <div class="col-2">
+              <label class="radio-label">
+                <input type="radio" [(ngModel)]="frameB.wereFindingsUsedInCertification" name="findings_used" value="unknown"> Unknown
+              </label>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Manner of death -->
+        <div class="sub-section">
+          <div class="sub-section-heading">Manner of death</div>
 
           <div class="form-row mt-2">
             <div class="col-4">
@@ -320,136 +313,115 @@
             </div>
           </div>
 
-        </mat-expansion-panel>
+        </div>
 
-        <!-- Sub B: Place of occurrence -->
-        <mat-expansion-panel
-          (opened)="subPanelBOpenState.set(true)"
-          (closed)="subPanelBOpenState.set(false)"
-          hideToggle>
-          <mat-expansion-panel-header>
-            <mat-panel-title>
-              {{ subPanelBOpenState() ? '▼' : '▶' }} Place of occurrence of external cause
-            </mat-panel-title>
-          </mat-expansion-panel-header>
+        <!-- Place of occurrence of external cause -->
+        <div class="sub-section">
+          <div class="sub-section-heading">Place of occurrence of external cause</div>
 
-          <div class="form-row mt-2">
-            <div class="col-3">
+          <div class="form-row mt-2" style="align-items: start;">
+            <!-- Left column: 5 options -->
+            <div class="col-6 place-option-list">
               <label class="radio-label"><input type="radio" [(ngModel)]="placeOfOccurence.place" name="place_of_occurence" value="At home"> At home</label>
-            </div>
-            <div class="col-3">
               <label class="radio-label"><input type="radio" [(ngModel)]="placeOfOccurence.place" name="place_of_occurence" value="Residential Institution"> Residential Institution</label>
-            </div>
-            <div class="col-3">
-              <label class="radio-label"><input type="radio" [(ngModel)]="placeOfOccurence.place" name="place_of_occurence" value="School, other institution, public administrative area"> School / public area</label>
-            </div>
-            <div class="col-3">
+              <label class="radio-label"><input type="radio" [(ngModel)]="placeOfOccurence.place" name="place_of_occurence" value="School, other institution, public administrative area"> School, other institution, public administrative area</label>
               <label class="radio-label"><input type="radio" [(ngModel)]="placeOfOccurence.place" name="place_of_occurence" value="Sports and athletics area"> Sports and athletics area</label>
-            </div>
-            <div class="col-3">
               <label class="radio-label"><input type="radio" [(ngModel)]="placeOfOccurence.place" name="place_of_occurence" value="Street and highway"> Street and highway</label>
             </div>
-            <div class="col-3">
+
+            <!-- Right column: 5 options - "Other" and its specify-input are
+                 kept as one stacked unit so the two columns stay balanced
+                 whether or not that input is showing. -->
+            <div class="col-6 place-option-list">
               <label class="radio-label"><input type="radio" [(ngModel)]="placeOfOccurence.place" name="place_of_occurence" value="Trade and service area"> Trade and service area</label>
-            </div>
-            <div class="col-3">
               <label class="radio-label"><input type="radio" [(ngModel)]="placeOfOccurence.place" name="place_of_occurence" value="Industrial and construction area"> Industrial and construction area</label>
-            </div>
-            <div class="col-3">
               <label class="radio-label"><input type="radio" [(ngModel)]="placeOfOccurence.place" name="place_of_occurence" value="Farm"> Farm</label>
-            </div>
-            <div class="col-4">
-              <label class="radio-label"><input type="radio" [(ngModel)]="placeOfOccurence.place" name="place_of_occurence" value="Other"> Other place (please specify)</label>
-            </div>
-            <div class="col-5">
-              <input
-                type="text"
-                *ngIf="placeOfOccurence.place === 'Other'"
-                name="specific"
-                [(ngModel)]="placeOfOccurence.specific"
-                class="form-input"
-                id="specific_place">
-            </div>
-            <div class="col-3">
+              <div>
+                <label class="radio-label"><input type="radio" [(ngModel)]="placeOfOccurence.place" name="place_of_occurence" value="Other"> Other place (please specify)</label>
+                <input
+                  type="text"
+                  *ngIf="placeOfOccurence.place === 'Other'"
+                  name="specific"
+                  [(ngModel)]="placeOfOccurence.specific"
+                  class="form-input mt-2"
+                  id="specific_place">
+              </div>
               <label class="radio-label"><input type="radio" [(ngModel)]="placeOfOccurence.place" name="place_of_occurence" value="Unknown"> Unknown</label>
             </div>
           </div>
 
-        </mat-expansion-panel>
+        </div>
 
-        <!-- Sub C: Fetal or infant death -->
-        <mat-expansion-panel
-          (opened)="subPanelCOpenState.set(true)"
-          (closed)="subPanelCOpenState.set(false)"
-          hideToggle>
-          <mat-expansion-panel-header>
-            <mat-panel-title>
-              {{ subPanelCOpenState() ? '▼' : '▶' }} Fetal or infant death
-            </mat-panel-title>
-          </mat-expansion-panel-header>
+        <!-- Fetal or infant death - a consistent 2-column table: column 1
+             is always the question, column 2 (wider, to fit responses
+             including the 2x2 measurement grid) always holds the answer. -->
+        <div class="sub-section">
+          <div class="sub-section-heading">Fetal or infant death</div>
 
           <div class="form-row mt-2">
-            <div class="col-6 field-label">Multiple pregnancy?</div>
-            <div class="col-2"><label class="radio-label"><input type="radio" [(ngModel)]="fetalOrInfant.multiplePregnancy" name="multiple_pregnancy" value="yes"> Yes</label></div>
-            <div class="col-2"><label class="radio-label"><input type="radio" [(ngModel)]="fetalOrInfant.multiplePregnancy" name="multiple_pregnancy" value="no"> No</label></div>
-            <div class="col-2"><label class="radio-label"><input type="radio" [(ngModel)]="fetalOrInfant.multiplePregnancy" name="multiple_pregnancy" value="unknown"> Unknown</label></div>
-          </div>
-
-          <div class="form-row mt-2">
-            <div class="col-6 field-label">Stillborn?</div>
-            <div class="col-2"><label class="radio-label"><input type="radio" [(ngModel)]="fetalOrInfant.stillBorn" name="stillborn" value="yes"> Yes</label></div>
-            <div class="col-2"><label class="radio-label"><input type="radio" [(ngModel)]="fetalOrInfant.stillBorn" name="stillborn" value="no"> No</label></div>
-            <div class="col-2"><label class="radio-label"><input type="radio" [(ngModel)]="fetalOrInfant.stillBorn" name="stillborn" value="unknown"> Unknown</label></div>
-          </div>
-
-          <div class="form-row mt-2">
-            <div class="col-6 flex-row gap-8">
-              <label class="field-label" for="hrs">If death within 24hrs, specify hours survived:</label>
-              <input type="number" [(ngModel)]="fetalOrInfant.hoursSurvived" name="hrs" class="form-input input-narrow">
-            </div>
-            <div class="col-6 flex-row gap-8">
-              <label class="field-label" for="weight">Birth weight (grams):</label>
-              <input type="number" [(ngModel)]="fetalOrInfant.birthWeight" name="weight" class="form-input input-narrow">
+            <div class="col-4 field-label">Multiple pregnancy?</div>
+            <div class="col-8 radio-choices">
+              <label class="radio-label"><input type="radio" [(ngModel)]="fetalOrInfant.multiplePregnancy" name="multiple_pregnancy" value="yes"> Yes</label>
+              <label class="radio-label"><input type="radio" [(ngModel)]="fetalOrInfant.multiplePregnancy" name="multiple_pregnancy" value="no"> No</label>
+              <label class="radio-label"><input type="radio" [(ngModel)]="fetalOrInfant.multiplePregnancy" name="multiple_pregnancy" value="unknown"> Unknown</label>
             </div>
           </div>
 
           <div class="form-row mt-2">
-            <div class="col-6 flex-row gap-8">
-              <label class="field-label" for="weeks">Completed weeks of pregnancy:</label>
-              <input type="number" [(ngModel)]="fetalOrInfant.completedWeeksOfPregnancy" name="weeks" class="form-input input-narrow">
+            <div class="col-4 field-label">Stillborn?</div>
+            <div class="col-8 radio-choices">
+              <label class="radio-label"><input type="radio" [(ngModel)]="fetalOrInfant.stillBorn" name="stillborn" value="yes"> Yes</label>
+              <label class="radio-label"><input type="radio" [(ngModel)]="fetalOrInfant.stillBorn" name="stillborn" value="no"> No</label>
+              <label class="radio-label"><input type="radio" [(ngModel)]="fetalOrInfant.stillBorn" name="stillborn" value="unknown"> Unknown</label>
             </div>
-            <div class="col-6 flex-row gap-8">
-              <label class="field-label" for="age">Age of mother (years):</label>
-              <input type="number" name="age" [(ngModel)]="fetalOrInfant.ageOfMother" class="form-input input-narrow">
+          </div>
+
+          <!-- One question, four parts, in the same 2x2 grid as before but
+               given the fuller width of the now-wider response column, with
+               labels that can wrap instead of forcing a horizontal scroll. -->
+          <div class="form-row mt-2" style="align-items: start;">
+            <div class="col-4 field-label">If death is within 24hrs, please specify:</div>
+            <div class="col-8 fetal-measurements">
+              <div class="measurement-field">
+                <label class="field-label" for="hrs">Hours survived:</label>
+                <input type="number" [(ngModel)]="fetalOrInfant.hoursSurvived" name="hrs" class="form-input input-narrow">
+              </div>
+              <div class="measurement-field">
+                <label class="field-label" for="weight">Birth weight (grams):</label>
+                <input type="number" [(ngModel)]="fetalOrInfant.birthWeight" name="weight" class="form-input input-narrow">
+              </div>
+              <div class="measurement-field">
+                <label class="field-label" for="weeks">Completed weeks of pregnancy:</label>
+                <input type="number" [(ngModel)]="fetalOrInfant.completedWeeksOfPregnancy" name="weeks" class="form-input input-narrow">
+              </div>
+              <div class="measurement-field">
+                <label class="field-label" for="age">Age of mother (years):</label>
+                <input type="number" name="age" [(ngModel)]="fetalOrInfant.ageOfMother" class="form-input input-narrow">
+              </div>
             </div>
           </div>
 
           <div class="form-row mt-2">
-            <div class="col-6 field-label">
+            <div class="col-4 field-label">
               If death was perinatal, state conditions of mother that affected the fetus and newborn
             </div>
-            <div class="col-6">
+            <div class="col-8">
               <textarea class="form-input form-textarea" name="mothers_condition_to_newborn" [(ngModel)]="fetalOrInfant.mothersConditionToNewborn"></textarea>
             </div>
           </div>
 
-        </mat-expansion-panel>
+        </div>
 
-        <!-- Sub D: Pregnant deceased (females only) -->
-        <mat-expansion-panel
-          *ngIf="gender === 'female'"
-          (opened)="subPanelDOpenState.set(true)"
-          (closed)="subPanelDOpenState.set(false)"
-          hideToggle>
-          <mat-expansion-panel-header>
-            <mat-panel-title>
-              {{ subPanelDOpenState() ? '▼' : '▶' }} For women: was the deceased pregnant?
-              &nbsp;
-              <label class="radio-label ml-4"><input [(ngModel)]="pregnantDeceased.pregnancyStatus" type="radio" name="deceased_pregnant" value="yes"> Yes</label>
-              <label class="radio-label ml-4"><input [(ngModel)]="pregnantDeceased.pregnancyStatus" type="radio" name="deceased_pregnant" value="no"> No</label>
-              <label class="radio-label ml-4"><input [(ngModel)]="pregnantDeceased.pregnancyStatus" type="radio" name="deceased_pregnant" value="unknown"> Unknown</label>
-            </mat-panel-title>
-          </mat-expansion-panel-header>
+        <!-- For women: was the deceased pregnant? -->
+        <div class="sub-section" *ngIf="gender === 'female'">
+          <div class="sub-section-heading sub-section-heading-inline">
+            <span>For women: was the deceased pregnant?</span>
+            <span class="sub-section-heading-controls">
+              <label class="radio-label"><input [(ngModel)]="pregnantDeceased.pregnancyStatus" type="radio" name="deceased_pregnant" value="yes"> Yes</label>
+              <label class="radio-label"><input [(ngModel)]="pregnantDeceased.pregnancyStatus" type="radio" name="deceased_pregnant" value="no"> No</label>
+              <label class="radio-label"><input [(ngModel)]="pregnantDeceased.pregnancyStatus" type="radio" name="deceased_pregnant" value="unknown"> Unknown</label>
+            </span>
+          </div>
 
           <div class="form-row mt-2">
             <div class="col-6">
@@ -473,10 +445,10 @@
             <div class="col-2"><label class="radio-label"><input type="radio" name="pregrancy_contribute_to_death" [(ngModel)]="pregnantDeceased.didPregnancyContributed" value="unknown"> Unknown</label></div>
           </div>
 
-        </mat-expansion-panel>
+        </div>
 
-      </mat-accordion>
-      <!-- ── End sub-accordions ─────────────────────────────────────────── -->
+      </div>
+      <!-- ── End Frame B sub-sections ───────────────────────────────────── -->
 
     </mat-expansion-panel>
 

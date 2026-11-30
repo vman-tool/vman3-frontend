@@ -151,6 +151,8 @@ export class CodedVaComponent implements OnInit {
             return {
               label: `${code?.code} - ${code?.name}`,
               value: code?.uuid,
+              code: code?.code,
+              name: code?.name,
             }
           }),
           fieldsMapping: this.fieldsMapping,

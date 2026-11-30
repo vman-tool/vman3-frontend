@@ -5,6 +5,12 @@ import { CommonModule } from '@angular/common';
 export interface SelectOption {
   value: any;
   label: string;
+  // Optional split form of `label` (e.g. ICD code "VAs 01.01" + name
+  // "Sepsis"). When present, the option and closed-value display show just
+  // `name` so the cause itself stands out instead of the code prefix, while
+  // `label` keeps the full "code - name" text for search matching.
+  code?: string;
+  name?: string;
 }
 
 @Component({
@@ -41,7 +47,7 @@ export class SearchableMultiSelectComponent implements OnInit {
   }
 
   get displayValue(): string {
-    return this.selectedOptions?.length ? this.selectedOptions?.map(opt => opt?.label || opt?.value)?.join(', ') : "";
+    return this.selectedOptions?.length ? this.selectedOptions?.map(opt => opt?.name || opt?.label || opt?.value)?.join(', ') : "";
   }
 
   get filteredOptions(): SelectOption[] {
