@@ -22,16 +22,70 @@
 .col-12 { grid-column: span 12; }
 
 /*
- * STACKING ORDER FIX FOR ROWS a, b, c, d
- * Each row must have a higher z-index than the rows below it,
- * so that row a's dropdown paints over b, c, d — not behind them.
- * We target the form-row divs inside the col-8 cause container.
+ * Part 1 (causes a–d): one grid spanning the header labels and all four
+ * rows, so "Cause of death" / "Time interval" line up exactly with the
+ * dropdown/input beneath them - the previous nested-grid layout (an outer
+ * 4/8 split with its own 9/3 split inside) drifted out of alignment with
+ * its own header because the two grids divided the row's width differently.
  */
-.col-8 {
-  .form-row:nth-child(1) { z-index: 40; position: relative; }  /* row a — highest */
-  .form-row:nth-child(2) { z-index: 30; position: relative; }  /* row b */
-  .form-row:nth-child(3) { z-index: 20; position: relative; }  /* row c */
-  .form-row:nth-child(4) { z-index: 10; position: relative; }  /* row d — lowest */
+.part1-grid {
+  display: grid;
+  grid-template-columns: 3fr 6fr 2fr;
+  column-gap: 10px;
+  row-gap: 8px;
+  align-items: start;
+  margin: 8px 0;
+}
+
+.note-col { grid-column: 1; }
+.cause-col { grid-column: 2; }
+.time-col { grid-column: 3; align-self: center; }
+
+/*
+ * STACKING ORDER FIX FOR ROWS a, b, c, d
+ * Each row's dropdown must paint over the rows below it, not behind them -
+ * DOM order alone would do the opposite, since b/c/d come after a.
+ */
+.row-a { z-index: 40; position: relative; }  /* row a — highest */
+.row-b { z-index: 30; position: relative; }  /* row b */
+.row-c { z-index: 20; position: relative; }  /* row c */
+.row-d { z-index: 10; position: relative; }  /* row d — lowest */
+
+/*
+ * Place of occurrence: each column is stacked explicitly rather than left
+ * to the grid's row-by-row auto-flow, so the two columns stay a fixed 5/5
+ * regardless of whether the "Other place" specify-input is showing -
+ * auto-flow counted that input's wrapper as its own slot even when empty,
+ * silently shifting every option after it into the wrong column.
+ */
+.place-option-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/*
+ * Compact variant for Frame A's cause dropdowns - smaller font so the
+ * cause name has room instead of being clipped by the wide default font,
+ * matching the 13px used by the rest of this coding sheet.
+ */
+:host ::ng-deep .compact-select {
+  .select-input {
+    padding: 6px 8px;
+
+    input {
+      font-size: 13px;
+    }
+  }
+
+  .option {
+    font-size: 13px;
+    padding: 6px 8px;
+  }
+
+  .option-code {
+    font-size: 0.7em;
+  }
 }
 
 /* ── Spacing helpers ────────────────────────────────────────────────────── */
@@ -111,19 +165,74 @@
 }
 
 .input-narrow {
-  width: 90px;
+  width: 70px;
   flex-shrink: 0;
 }
 
+/* Multiple pregnancy? / Stillborn? - their three Yes/No/Unknown choices as
+   one response-column cell instead of three separate grid columns, so the
+   question/response split stays a plain two columns like the rest of the
+   section. `space-between` justifies them left/middle/right across the
+   full response column rather than left-packed with gaps between. */
+.radio-choices {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 24px;
+}
+
+/* Fetal or infant death's four perinatal measurements - a fixed 2x2 grid
+   (hours survived + birth weight on row 1, weeks of pregnancy + age of
+   mother on row 2) rather than flex-wrap, whose break point shifts with
+   available width and could just as easily land 3-then-1.
+   `minmax(0, 1fr)` keeps each track from growing past its share of the
+   response column, instead of sizing to its widest child and overflowing
+   past the label column next to it - which is what forced the sheet into
+   a horizontal scrollbar before. */
+.fetal-measurements {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 8px 14px;
+}
+
+/* Each measurement's label+input pair. The row itself never wraps, so
+   label and input always stay side by side - only the label's own text
+   wraps onto a second line when it's too long for the space left after
+   the input, instead of (with flex-wrap on the row) dropping the input
+   onto its own line below, which left some pairs stacked vertically and
+   others horizontal depending on label length alone. */
+.measurement-field {
+  display: flex;
+  align-items: center;
+  gap: 4px 6px;
+  min-width: 0;
+}
+
+.measurement-field .field-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 12px;
+}
+
 /* ── Radio labels ───────────────────────────────────────────────────────── */
+/*
+ * `white-space: nowrap` used to force every label onto one line regardless
+ * of its column width - harmless for short labels ("Yes"/"No"/"Unknown")
+ * but long ones ("Industrial and construction area", "School, other
+ * institution, public administrative area") simply overflowed their narrow
+ * column and overlapped whatever sat next to them (Place of occurrence of
+ * external cause). Letting it wrap, with the radio pinned to the top of the
+ * first line instead of centered on the whole wrapped block, fixes that.
+ */
 .radio-label {
   display: inline-flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 6px;
   font-size: 13px;
   color: #374151;
   cursor: pointer;
-  white-space: nowrap;
+  line-height: 1.3;
 }
 
 .radio-label input[type="radio"] {
@@ -131,6 +240,7 @@
   width: 14px;
   height: 14px;
   flex-shrink: 0;
+  margin-top: 2px;
 }
 
 /* ── Divider ────────────────────────────────────────────────────────────── */
@@ -140,11 +250,61 @@
   margin: 12px 0;
 }
 
-/* ── Sub-accordion wrapper (indented inside Frame B) ────────────────────── */
-.sub-accordion-wrap {
+/*
+ * ── Frame B sub-sections ──────────────────────────────────────────────────
+ * Replaces a nested accordion (Manner of death / Place of occurrence /
+ * Fetal or infant death / pregnancy) with always-visible sections, each
+ * marked only by a heading and a rule underneath it - closer to how the
+ * international MCCD form itself presents Part II: fixed blocks read top
+ * to bottom, not items a user has to expand to discover. Collapsing no
+ * longer being available to control height, the whole group scrolls
+ * internally instead of pushing the rest of the coding sheet down.
+ */
+.subsections-scroll {
   margin-top: 16px;
-  border-left: 3px solid #e5e7eb;
-  padding-left: 8px;
+  max-height: 480px;
+  overflow-y: auto;
+  padding-right: 8px;
+}
+
+.sub-section {
+  margin-top: 18px;
+}
+
+.sub-section:first-child {
+  margin-top: 0;
+}
+
+.sub-section-heading {
+  font-size: 12px;
+  font-weight: 700;
+  color: #4b5563;         /* gray-600 */
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding-bottom: 6px;
+  margin-bottom: 10px;
+  border-bottom: 2px solid #c7d2fe;   /* indigo-200 */
+}
+
+.sub-section-heading-inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+.sub-section-heading-controls {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.sub-section-heading-controls .radio-label {
+  font-weight: 500;
+  text-transform: none;
 }
 
 /* ── Form actions footer ────────────────────────────────────────────────── */

@@ -31,10 +31,6 @@ export class CodingSheetComponent implements OnInit, OnDestroy {
   readonly panelAOpenState = signal(true);
   readonly panelBOpenState = signal(false);
   readonly panelCOpenState = signal(false);
-  readonly subPanelAOpenState = signal(false);
-  readonly subPanelBOpenState = signal(false);
-  readonly subPanelCOpenState = signal(false);
-  readonly subPanelDOpenState = signal(false);
   readonly panelClinicalOpenState = signal(false);
   readonly panelChatSectionOpenState = signal(false);
   readonly panelOtherCodersState = signal(false);
