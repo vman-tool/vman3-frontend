@@ -14,6 +14,7 @@
   "include": [
     "src/**/*.spec.ts",
     "src/**/*.d.ts",
-    "setup-jest.ts"
+    "setup-jest.ts",
+    "jest.config.ts"
   ]
 }
