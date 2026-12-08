@@ -1,4 +1,4 @@
-import { Component, Inject } from '@angular/core';
+import { Component, Inject, ChangeDetectionStrategy } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { PcvaSettingsService } from '../../services/pcva-settings.service';
@@ -7,6 +7,7 @@ import { PcvaSettingsService } from '../../services/pcva-settings.service';
   standalone: false,
   selector: 'app-add-icd10-category-type',
   templateUrl: './add-icd10-category-type.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './add-icd10-category-type.component.scss'
 })
 export class AddIcd10CategoryTypeComponent {

@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, Input, OnInit } from '@angular/core';
+import { Component, Input, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import {
   AbstractControl,
   FormControl,
@@ -13,6 +13,7 @@ import { SearchFieldOption } from '../../interface/main.interface';
   standalone: true,
   imports: [FormsModule, ReactiveFormsModule, CommonModule],
   templateUrl: './searchable-select.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './searchable-select.component.scss',
 })
 export class SearchableSelectComponent implements OnInit {

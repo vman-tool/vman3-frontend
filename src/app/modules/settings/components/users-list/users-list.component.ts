@@ -1,4 +1,4 @@
-import { Component, Input, OnInit } from '@angular/core';
+import { Component, Input, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { UsersService } from '../../services/users.service';
 import { MatDialog, MatDialogConfig } from '@angular/material/dialog';
 import { catchError, debounceTime, lastValueFrom, map, Observable, Subject, Subscription } from 'rxjs';
@@ -16,6 +16,7 @@ import * as privileges  from 'app/shared/constants/privileges.constants';
   standalone: false,
   selector: 'app-users-list',
   templateUrl: './users-list.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './users-list.component.scss'
 })
 export class UsersListComponent implements OnInit {

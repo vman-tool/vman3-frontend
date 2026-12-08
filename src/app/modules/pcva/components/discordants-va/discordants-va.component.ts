@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { DiscordantsVaService } from '../../services/discordants-va/discordants-va.service';
 import { GenericIndexedDbService } from 'app/shared/services/indexedDB/generic-indexed-db.service';
 import { SettingConfigService } from 'app/modules/settings/services/settings_configs.service';
@@ -17,6 +17,7 @@ import { PcvaSettingsService } from 'app/modules/settings/services/pcva-settings
   standalone: false,
   selector: 'app-discordants-va',
   templateUrl: './discordants-va.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './discordants-va.component.scss'
 })
 export class DiscordantsVaComponent implements OnInit {

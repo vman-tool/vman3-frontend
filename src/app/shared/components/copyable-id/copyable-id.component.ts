@@ -1,4 +1,4 @@
-import { Component, HostListener, Input } from '@angular/core';
+import { Component, HostListener, Input, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
 // Drops into any table cell that already truncates its text with
@@ -18,6 +18,7 @@ import { CommonModule } from '@angular/common';
   // No box of its own - the inner <span> needs to behave as a direct inline
   // child of whatever cell hosts this (its overflow-hidden/text-ellipsis is
   // what does the truncating), not be pushed around by an extra element.
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [':host { display: contents; }'],
 })
 export class CopyableIdComponent {

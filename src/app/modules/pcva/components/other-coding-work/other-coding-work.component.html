@@ -55,7 +55,7 @@
                             Other significant conditions contributing to death
                         </td>
                         <td class="col-span-8">
-                            {{ discordant?.frameA?.contributories | joinIcdCodes:", " }}
+                            {{ $safeNavigationMigration(discordant?.frameA?.contributories) | joinIcdCodes:", " }}
                         </td>
 
                         @if(discordant?.clinicalNotes){

@@ -5,6 +5,7 @@ import {
   OnDestroy,
   OnInit,
   ViewChild,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {
   RunCcvaPublicService,
@@ -52,6 +53,7 @@ import { CcvaGraphsPublicComponent } from './ccva-public-graphs/ccva-graphs.comp
   ],
   inputs:[],
   templateUrl: './ccva-public.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './ccva-public.component.scss',
 })
 export class CcvaPublicComponent implements OnInit, OnDestroy {

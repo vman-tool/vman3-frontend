@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { AllAssignedService } from '../../services/all-assigned/all-assigned.service';
 import { catchError, map, Observable, throwError, lastValueFrom } from 'rxjs';
 import { MatDialog, MatDialogConfig } from '@angular/material/dialog';
@@ -15,6 +15,7 @@ import { OBJECTKEY_ICD10_INDEXDB } from 'app/shared/constants/pcva.constants';
   standalone: false,
   selector: 'app-all-assigned',
   templateUrl: './all-assigned.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './all-assigned.component.scss'
 })
 export class AllAssignedComponent implements OnInit {

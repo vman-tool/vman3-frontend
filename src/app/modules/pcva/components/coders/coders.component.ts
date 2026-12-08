@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { CodersService } from '../../services/coders/coders.service';
 import { catchError, map, Observable } from 'rxjs';
 import { MatDialog, MatDialogConfig } from '@angular/material/dialog';
@@ -9,6 +9,7 @@ import { UnassignVaComponent } from '../../dialogs/unassign-va/unassign-va.compo
   standalone: false,
   selector: 'app-coders',
   templateUrl: './coders.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './coders.component.scss'
 })
 export class CodersComponent implements OnInit {

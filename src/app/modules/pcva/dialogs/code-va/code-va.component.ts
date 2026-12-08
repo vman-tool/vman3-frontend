@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, ElementRef, Inject, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, Inject, OnDestroy, OnInit, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { VaRecordsService } from '../../services/va-records/va-records.service';
 import { debounceTime, distinctUntilChanged, firstValueFrom, Subject, takeUntil } from 'rxjs';
@@ -16,6 +16,7 @@ import {
   standalone: false,
   selector: 'app-code-va',
   templateUrl: './code-va.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./code-va.component.scss']
 })
 export class CodeVaComponent implements OnInit, AfterViewInit, OnDestroy {

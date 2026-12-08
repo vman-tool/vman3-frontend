@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { ConfigService } from 'app/app.service';
 import { VersionService } from 'app/shared/services/version.service';
 
@@ -6,6 +6,7 @@ import { VersionService } from 'app/shared/services/version.service';
   standalone: false,
   selector: 'app-footer',
   templateUrl: './footer.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './footer.component.scss'
 })
 export class FooterComponent {

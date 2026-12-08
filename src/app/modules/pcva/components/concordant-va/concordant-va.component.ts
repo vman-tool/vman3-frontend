@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { catchError, map, Observable, throwError } from 'rxjs';
 import { MatDialog, MatDialogConfig } from '@angular/material/dialog';
 import { ViewVaComponent } from 'app/shared/dialogs/view-va/view-va.component';
@@ -10,6 +10,7 @@ import { PcvaSettingsService } from 'app/modules/settings/services/pcva-settings
 @Component({
   standalone: false,
   selector: 'app-concordant-va',
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './concordant-va.component.html',
 })
 export class ConcordantVaComponent implements OnInit {

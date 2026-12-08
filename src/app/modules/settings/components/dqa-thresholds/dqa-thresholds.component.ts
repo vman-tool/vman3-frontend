@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { SettingConfigService } from '../../services/settings_configs.service';
 import { DqaThresholdService, DEFAULT_DQA_THRESHOLDS } from '../../../data-quality/services/dqa-threshold.service';
@@ -7,6 +7,7 @@ import { DqaThresholds } from '../../interface';
 @Component({
   standalone: false,
   selector: 'app-dqa-thresholds',
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './dqa-thresholds.component.html',
 })
 export class DqaThresholdsComponent implements OnInit {

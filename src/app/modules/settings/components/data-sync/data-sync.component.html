@@ -96,11 +96,11 @@
           <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div *ngIf="formSubmissionStatus?.earliest_date">
               <p class="text-xs font-medium tracking-wide text-gray-600 uppercase">Earliest Record</p>
-              <p class="text-sm font-medium text-gray-800">{{ formatSyncDate(formSubmissionStatus?.earliest_date) }}</p>
+              <p class="text-sm font-medium text-gray-800">{{ formatSyncDate($safeNavigationMigration(formSubmissionStatus?.earliest_date)) }}</p>
             </div>
             <div *ngIf="formSubmissionStatus?.latest_date">
               <p class="text-xs font-medium tracking-wide text-gray-600 uppercase">Latest Record</p>
-              <p class="text-sm font-medium text-gray-800">{{ formatSyncDate(formSubmissionStatus?.latest_date) }}</p>
+              <p class="text-sm font-medium text-gray-800">{{ formatSyncDate($safeNavigationMigration(formSubmissionStatus?.latest_date)) }}</p>
             </div>
           </div>
         </div>

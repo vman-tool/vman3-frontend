@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { PcvaSettingsService } from '../settings/services/pcva-settings.service';
 import { lastValueFrom } from 'rxjs';
 import { GenericIndexedDbService } from 'app/shared/services/indexedDB/generic-indexed-db.service';
@@ -10,6 +10,7 @@ import { ResponseMainModel } from 'app/shared/interface/main.interface';
   standalone: false,
   selector: 'app-pcva',
   templateUrl: './pcva.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './pcva.component.scss'
 })
 export class PcvaComponent implements OnInit {

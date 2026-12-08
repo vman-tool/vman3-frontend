@@ -1,4 +1,4 @@
-import { Component, HostListener, OnInit, OnDestroy } from '@angular/core';
+import { Component, HostListener, OnInit, OnDestroy, ChangeDetectionStrategy } from '@angular/core';
 import { ChartOptions, ChartType } from 'chart.js';
 import {
   GeneralDqaService,
@@ -241,6 +241,7 @@ function buildIciDisplayItems(rows: InterviewerIci[]): IciDisplayItem[] {
   standalone: false,
   selector:    'app-general-dqa',
   templateUrl: './general-dqa.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl:    './general-dqa.component.scss',
 })
 export class GeneralDqaComponent implements OnInit, OnDestroy {

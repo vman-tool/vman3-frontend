@@ -59,7 +59,7 @@
 // }
 
 
-import { Component, Input, OnDestroy, OnInit } from '@angular/core';
+import { Component, Input, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { finalize } from 'rxjs/operators';
 import { ActiveSyncStatus, LastScheduleFired } from '../../services/data_sync.service';
@@ -69,6 +69,7 @@ import { BackupSettings, DataSyncSettingsService, DayOfWeek } from '../../servic
   standalone: false,
   selector: 'app-settings-configs',
   templateUrl: './settings-configs.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./settings-configs.component.scss']
 })
 export class SettingsConfigsComponent implements OnInit, OnDestroy {

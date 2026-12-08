@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { PcvaSettingsService } from '../../services/pcva-settings.service';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -10,6 +10,7 @@ import * as privileges  from 'app/shared/constants/privileges.constants';
   standalone: false,
   selector: 'app-icd10-codes-list',
   templateUrl: './icd10-codes-list.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './icd10-codes-list.component.scss'
 })
 export class Icd10CodesListComponent {

@@ -1,4 +1,4 @@
-import { Component, Inject, OnInit } from '@angular/core';
+import { Component, Inject, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { firstValueFrom } from 'rxjs';
 import { SettingConfigService } from '../../services/settings_configs.service';
@@ -27,6 +27,7 @@ export const RESET_CONFIRMATION_WORD = 'DELETE';
 @Component({
   standalone: false,
   selector: 'app-confirm-reset',
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './confirm-reset.component.html',
 })
 export class ConfirmResetComponent implements OnInit {

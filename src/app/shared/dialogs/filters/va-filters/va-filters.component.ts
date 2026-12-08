@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, OnInit } from '@angular/core';
+import { Component, EventEmitter, Input, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { FilterService } from '../../../services/filter.service';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
@@ -31,6 +31,7 @@ import {
     LocationTreeSelectComponent,
   ],
   templateUrl: './va-filters.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './va-filters.component.scss',
 })
 export class VaFiltersComponent implements OnInit {

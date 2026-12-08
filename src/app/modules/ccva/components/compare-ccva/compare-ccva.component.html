@@ -31,8 +31,8 @@
           {{ meta1?.algorithm ? algoLabel(meta1!.algorithm) : 'Unknown Algorithm' }}
         </p>
         <div class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-500">
-          <span>{{ meta1?.created_at | date:'MMM d, y, h:mm a' }}</span>
-          <span>{{ meta1?.total_records | number }} records</span>
+          <span>{{ $safeNavigationMigration(meta1?.created_at) | date:'MMM d, y, h:mm a' }}</span>
+          <span>{{ $safeNavigationMigration(meta1?.total_records) | number }} records</span>
           <span>{{ meta1?.elapsed_time }}</span>
         </div>
       </div>
@@ -43,8 +43,8 @@
           {{ meta2?.algorithm ? algoLabel(meta2!.algorithm) : 'Unknown Algorithm' }}
         </p>
         <div class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-500">
-          <span>{{ meta2?.created_at | date:'MMM d, y, h:mm a' }}</span>
-          <span>{{ meta2?.total_records | number }} records</span>
+          <span>{{ $safeNavigationMigration(meta2?.created_at) | date:'MMM d, y, h:mm a' }}</span>
+          <span>{{ $safeNavigationMigration(meta2?.total_records) | number }} records</span>
           <span>{{ meta2?.elapsed_time }}</span>
         </div>
       </div>

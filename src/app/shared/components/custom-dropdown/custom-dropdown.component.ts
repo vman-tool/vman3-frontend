@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { Component, EventEmitter, Input, Output, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 
@@ -6,6 +6,7 @@ import { CommonModule } from '@angular/common';
   selector: 'app-custom-dropdown',
   standalone: true, // Mark the component as standalone
   imports: [CommonModule, FormsModule, ReactiveFormsModule], // Import required modules
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './custom-dropdown.component.html',
 })
 export class CustomDropdownComponent {
