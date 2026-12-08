@@ -75,6 +75,21 @@ input {
     background-color: #f0f0f0;
 }
 
+.option-text {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    min-width: 0;
+}
+
+/* De-emphasized ICD code next to the cause name - kept visible for people who
+   search/recognize by code, but never competing with the cause itself. */
+.option-code {
+    font-size: 0.75em;
+    color: #9ca3af;
+    flex-shrink: 0;
+}
+
 .option.selected {
     background-color: #e0e0e0;
 }

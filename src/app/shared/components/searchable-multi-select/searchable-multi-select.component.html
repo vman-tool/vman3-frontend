@@ -23,7 +23,11 @@
                 [class.selected]="isSelected(option)">
                 <input type="checkbox" [checked]="isSelected(option)" *ngIf="multiSelect" />
                 <input type="radio" [checked]="isSelected(option)" *ngIf="!multiSelect" name="singleSelectGroup" />
-                {{ option?.label }}
+                <span class="option-text" *ngIf="option?.name; else plainLabel">
+                    {{ option.name }}
+                    <span class="option-code" *ngIf="option?.code">{{ option.code }}</span>
+                </span>
+                <ng-template #plainLabel>{{ option?.label }}</ng-template>
             </div>
 
             <div *ngIf="filteredOptions.length === 0" class="no-results">
