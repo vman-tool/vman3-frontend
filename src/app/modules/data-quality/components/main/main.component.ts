@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { MatDialog, MatDialogConfig } from '@angular/material/dialog';
 import { DataCleanerComponent } from '../data-cleaner/data-cleaner.component';
 import { ErrorListService } from '../../services/error-list.service';
@@ -21,6 +21,7 @@ interface IndividualError {
   standalone: false,
   selector: 'app-main',
   templateUrl: './main.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './main.component.scss',
 })
 export class MainErrorComponent implements OnInit {

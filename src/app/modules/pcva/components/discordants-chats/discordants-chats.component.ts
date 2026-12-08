@@ -1,4 +1,4 @@
-import { AfterViewChecked, ChangeDetectorRef, Component, ElementRef, Input, NgZone, OnInit, ViewChild } from '@angular/core';
+import { AfterViewChecked, ChangeDetectorRef, Component, ElementRef, Input, NgZone, OnInit, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { ConfigService } from 'app/app.service';
 import { WebSockettService } from 'app/modules/settings/services/web-socket.service';
 import { DiscordantsVaService } from '../../services/discordants-va/discordants-va.service';
@@ -8,6 +8,7 @@ import { MatSnackBar } from '@angular/material/snack-bar';
   standalone: false,
   selector: 'app-discordants-chats',
   templateUrl: './discordants-chats.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './discordants-chats.component.scss'
 })
 export class DiscordantsChatsComponent implements OnInit, AfterViewChecked {

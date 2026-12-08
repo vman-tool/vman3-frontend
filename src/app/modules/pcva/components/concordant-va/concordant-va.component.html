@@ -47,7 +47,7 @@
 
             <td class="px-4 py-2.5 text-center">
               <a class="text-blue-600 cursor-pointer hover:text-blue-800" title="View VA record"
-                (click)="onOpenVA(va?.vaId)"><i class="ph ph-eye"></i></a>
+                (click)="onOpenVA($safeNavigationMigration(va?.vaId))"><i class="ph ph-eye"></i></a>
             </td>
           </tr>
 
@@ -62,7 +62,7 @@
 
     <div class="px-4 py-2 bg-white border-t border-gray-200" *ngIf="params?.concordantVas?.total > 0">
       <mat-paginator [showFirstLastButtons]="true" [pageSizeOptions]="pageSizeOptions"
-        [length]="params?.concordantVas?.total" [pageIndex]="pageNumber" [pageSize]="limit"
+        [length]="$safeNavigationMigration(params?.concordantVas?.total)" [pageIndex]="pageNumber" [pageSize]="limit"
         (page)="onPageChange($event)"></mat-paginator>
     </div>
   </div>

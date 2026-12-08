@@ -1,4 +1,4 @@
-import { Component, model, signal, Signal } from '@angular/core';
+import { Component, model, signal, Signal, ChangeDetectionStrategy } from '@angular/core';
 import { PCVAConfigurations } from '../../interface';
 import { PcvaSettingsService } from '../../services/pcva-settings.service';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -7,6 +7,7 @@ import { MatSnackBar } from '@angular/material/snack-bar';
   standalone: false,
   selector: 'app-pcva-configurations',
   templateUrl: './pcva-configurations.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './pcva-configurations.component.scss'
 })
 export class PcvaConfigurationsComponent {

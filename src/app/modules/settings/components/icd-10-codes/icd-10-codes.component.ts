@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { catchError, map, Observable } from 'rxjs';
@@ -9,6 +9,7 @@ import { AddIcd10CodesComponent } from '../../dialogs/add-icd10-codes/add-icd10-
   standalone: false,
   selector: 'app-icd-10-codes',
   templateUrl: './icd-10-codes.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './icd-10-codes.component.scss'
 })
 export class Icd10CodesComponent {

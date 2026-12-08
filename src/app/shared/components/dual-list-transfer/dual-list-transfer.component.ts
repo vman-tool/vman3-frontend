@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
+import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { SearchFieldOption } from 'app/shared/interface/main.interface';
 
@@ -16,6 +16,7 @@ import { SearchFieldOption } from 'app/shared/interface/main.interface';
   standalone: true,
   imports: [CommonModule, FormsModule],
   templateUrl: './dual-list-transfer.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './dual-list-transfer.component.scss',
 })
 export class DualListTransferComponent implements OnChanges {

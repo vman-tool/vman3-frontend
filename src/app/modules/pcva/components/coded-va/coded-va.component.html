@@ -35,9 +35,9 @@
                 </td>
                 <td class="px-4 py-2.5 text-center whitespace-nowrap">
                   <a class="text-blue-600 cursor-pointer hover:text-blue-800" title="View VA record"
-                    (click)="onOpenVA(va?.vaId)"><i class="ph ph-eye"></i></a>
+                    (click)="onOpenVA($safeNavigationMigration(va?.vaId))"><i class="ph ph-eye"></i></a>
                   <a class="ml-3 text-blue-600 cursor-pointer hover:text-blue-800" title="Open coding"
-                    (click)="onUpdateCodedVA(va?.vaId)"><i class="flaticon-stethoscope"></i></a>
+                    (click)="onUpdateCodedVA($safeNavigationMigration(va?.vaId))"><i class="flaticon-stethoscope"></i></a>
                 </td>
               </tr>
 
@@ -51,7 +51,7 @@
         </div>
         <div class="px-5 py-2 bg-white border-t flex flex-col xs:flex-row" *ngIf="params?.codedVas?.total > 0">
           <mat-paginator [showFirstLastButtons]="true" [pageSizeOptions]="pageSizeOptions"
-            [length]="params?.codedVas?.total" [pageIndex]="pageNumber" [pageSize]="limit"
+            [length]="$safeNavigationMigration(params?.codedVas?.total)" [pageIndex]="pageNumber" [pageSize]="limit"
             (page)="onPageChange($event)"></mat-paginator>
         </div>
       </div>

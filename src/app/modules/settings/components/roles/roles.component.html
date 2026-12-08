@@ -34,7 +34,7 @@
                         <ng-container *ngIf="params?.rolesData?.data?.length">
                             <tr [ngClass]="{ 'bg-gray-200': i % 2 !== 0 }"
                                 *ngFor="let role of params?.rolesData?.data; let i = index">
-                                @if(role?.name !== 'superuser' || current_user?.created_by === null){
+                                @if(role?.name !== 'superuser' || $safeNavigationMigration(current_user?.created_by) === null){
                                     <td class="px-5 py-3 text-sm border-b border-gray-200">
                                         <p class="text-gray-900 whitespace-no-wrap">{{ role?.name }}</p>
                                     </td>
@@ -75,7 +75,7 @@
                 </table>
                 <div class="px-5 py-2 bg-white border-t flex flex-col xs:flex-row" *ngIf="params?.rolesData?.total > 0">
                     <mat-paginator [showFirstLastButtons]="true" [pageSizeOptions]="[5, 10, 20, 50]"
-                        [length]="params?.rolesData?.total" [pageIndex]="pageNumber" [pageSize]="limit"
+                        [length]="$safeNavigationMigration(params?.rolesData?.total)" [pageIndex]="pageNumber" [pageSize]="limit"
                         (page)="onPageChange($event)"></mat-paginator>
                 </div>
             </div>

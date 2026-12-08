@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { catchError, lastValueFrom, map, Observable } from 'rxjs';
 import { UsersService } from '../../services/users.service';
 import { MatDialog, MatDialogConfig } from '@angular/material/dialog';
@@ -13,6 +13,7 @@ import * as privileges  from 'app/shared/constants/privileges.constants';
   standalone: false,
   selector: 'app-roles',
   templateUrl: './roles.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './roles.component.scss'
 })
 export class RolesComponent implements OnInit {

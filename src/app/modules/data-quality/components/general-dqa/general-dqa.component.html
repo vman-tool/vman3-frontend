@@ -498,21 +498,21 @@
 
                 <!-- Total VAs -->
                 <td class="px-4 py-3 text-sm text-gray-600 text-right whitespace-nowrap">
-                  {{ item.data?.total | number }}
+                  {{ $safeNavigationMigration(item.data?.total) | number }}
                 </td>
 
                 <!-- Errors found -->
                 <td class="px-4 py-3 text-right whitespace-nowrap">
                   <span class="text-sm"
                         [ngClass]="(item.data?.errors ?? 0) === 0 ? 'text-gray-400' : 'text-red-500 font-medium'">
-                    {{ item.data?.errors | number }}
+                    {{ $safeNavigationMigration(item.data?.errors) | number }}
                   </span>
                 </td>
 
                 <!-- ICI score -->
                 <td class="px-4 py-3 text-right whitespace-nowrap">
                   <span class="text-sm font-semibold text-gray-800">{{ fmtIciRow(item.data?.ici ?? 0) }}</span>
-                  <div class="text-xs text-gray-400 mt-0.5">{{ item.data?.passed | number }} / {{ item.data?.total | number }} pass</div>
+                  <div class="text-xs text-gray-400 mt-0.5">{{ $safeNavigationMigration(item.data?.passed) | number }} / {{ $safeNavigationMigration(item.data?.total) | number }} pass</div>
                 </td>
 
                 <!-- Status badge -->

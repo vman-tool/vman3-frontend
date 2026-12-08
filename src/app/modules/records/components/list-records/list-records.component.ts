@@ -5,6 +5,7 @@ import {
   inject,
   OnInit,
   runInInjectionContext,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { ChartDataset, ChartOptions } from 'chart.js';
@@ -33,6 +34,7 @@ type VaRecordsTableMode = 'cause' | 'dqa';
   standalone: false,
   selector: 'app-list-records',
   templateUrl: './list-records.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./list-records.component.scss'],
 })
 export class ListRecordsComponent implements OnInit {

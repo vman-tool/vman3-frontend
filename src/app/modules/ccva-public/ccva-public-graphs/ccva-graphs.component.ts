@@ -5,6 +5,7 @@ import {
   Input,
   ElementRef,
   ViewChild,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { Component } from '@angular/core';
 import { ChartOptions, ChartType, ChartDataset } from 'chart.js'; // Import NgChartsModule for Chart.js integration
@@ -35,6 +36,7 @@ import { LocationSelection } from 'app/shared/components/location-tree-select/lo
     BaseChartDirective,],
   selector: 'app-ccva-public-graphs', // Import necessary modules
   templateUrl: './ccva-graphs.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./ccva-graphs.component.scss'],
 })
 export class CcvaGraphsPublicComponent {

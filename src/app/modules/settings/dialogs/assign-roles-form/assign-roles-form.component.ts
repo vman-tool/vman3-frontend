@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Inject, Input, OnInit, Output } from '@angular/core';
+import { Component, EventEmitter, Inject, Input, OnInit, Output, ChangeDetectionStrategy } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { lastValueFrom } from 'rxjs';
 import { UsersService } from '../../services/users.service';
@@ -9,6 +9,7 @@ import { LocationSelection } from 'app/shared/components/location-tree-select/lo
   standalone: false,
   selector: 'app-assign-roles-form',
   templateUrl: './assign-roles-form.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './assign-roles-form.component.scss'
 })
 export class AssignRolesFormComponent implements OnInit {

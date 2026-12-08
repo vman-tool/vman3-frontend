@@ -1,4 +1,4 @@
-import { Component, ElementRef, HostListener, ViewChild, effect } from '@angular/core';
+import { Component, ElementRef, HostListener, ViewChild, effect, ChangeDetectionStrategy } from '@angular/core';
 import { SubmissionsService } from '../../services/submissions/submissions.service';
 import { MatDialog } from '@angular/material/dialog';
 import { ResponseMainModel } from '../../../../shared/interface/main.interface';
@@ -15,6 +15,7 @@ import { Subscription } from 'rxjs';
   standalone: false,
   selector: 'app-submissions',
   templateUrl: './submissions.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./submissions.component.scss'],
 })
 export class SubmissionsComponent {

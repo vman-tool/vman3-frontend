@@ -1,4 +1,4 @@
-import { Component, ElementRef, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { Component, ElementRef, OnDestroy, OnInit, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { Subscription } from 'rxjs';
 import { CcvaRunStateService } from '../../services/ccva-run-state.service';
 import { SettingConfigService } from '../../../settings/services/settings_configs.service';
@@ -8,6 +8,7 @@ import { FieldMapping } from '../../../settings/interface';
   standalone: false,
   selector: 'app-run-ccva',
   templateUrl: './run-ccva.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./run-ccva.component.scss'],
 })
 export class RunCcvaComponent implements OnInit, OnDestroy {

@@ -1,4 +1,4 @@
-import { effect, inject, Input, OnInit } from '@angular/core';
+import { effect, inject, Input, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { Component } from '@angular/core';
 import { ChartOptions, ChartType, ChartDataset } from 'chart.js'; // Import NgChartsModule for Chart.js integration
 import { CcvaService } from '../../../ccva/services/ccva.service';
@@ -9,6 +9,7 @@ import { LocationSelection } from 'app/shared/components/location-tree-select/lo
   standalone: false,
   selector: 'app-ccva-dashboard-graphs',
   templateUrl: './ccva-graphs.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./ccva-graphs.component.scss'],
 })
 export class CcvaDashboardGraphsComponent implements OnInit {

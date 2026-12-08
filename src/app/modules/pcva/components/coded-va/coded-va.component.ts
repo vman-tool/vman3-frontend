@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { CodedVaService } from '../../services/coded-va/coded-va.service';
 import { catchError, lastValueFrom, map, Observable, throwError } from 'rxjs';
 import { ViewVaComponent } from 'app/shared/dialogs/view-va/view-va.component';
@@ -15,6 +15,7 @@ import { SettingConfigService } from 'app/modules/settings/services/settings_con
   standalone: false,
   selector: 'app-coded-va',
   templateUrl: './coded-va.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './coded-va.component.scss'
 })
 export class CodedVaComponent implements OnInit {

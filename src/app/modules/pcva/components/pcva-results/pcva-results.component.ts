@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { CodedVaService } from '../../services/coded-va/coded-va.service';
 import { STANDARD_DROPDOWN_BELOW_POSITIONS } from '@angular/cdk/overlay';
 import { ResponseMainModel } from 'app/shared/interface/main.interface';
@@ -9,6 +9,7 @@ import { ViewVaComponent } from 'app/shared/dialogs/view-va/view-va.component';
   standalone: false,
   selector: 'app-pcva-results',
   templateUrl: './pcva-results.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './pcva-results.component.scss'
 })
 export class PcvaResultsComponent {

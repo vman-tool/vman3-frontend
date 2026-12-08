@@ -5,6 +5,7 @@ import {
   OnDestroy,
   OnInit,
   ViewChild,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { lastValueFrom, map, Subscription } from 'rxjs';
 import { DatePipe } from '@angular/common';
@@ -25,6 +26,7 @@ import { GeneralDqaService, DqaAnalyticsConfig, SnapshotStatus } from '../../../
   standalone: false,
   selector: 'app-data-sync',
   templateUrl: './data-sync.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './data-sync.component.scss',
 })
 export class DataSyncComponent implements OnInit, OnDestroy {

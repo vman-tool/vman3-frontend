@@ -1,4 +1,4 @@
-import { Component, ElementRef, EventEmitter, HostListener, Input, OnDestroy, Output } from '@angular/core';
+import { Component, ElementRef, EventEmitter, HostListener, Input, OnDestroy, Output, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { lastValueFrom } from 'rxjs';
@@ -52,6 +52,7 @@ export interface TreeNode {
   selector: 'app-location-tree-select',
   imports: [CommonModule, FormsModule],
   templateUrl: './location-tree-select.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './location-tree-select.component.scss'
 })
 export class LocationTreeSelectComponent implements OnDestroy {

@@ -1,4 +1,4 @@
-import { Component, HostListener, OnInit } from '@angular/core';
+import { Component, HostListener, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { ConfigService } from 'app/app.service';
 import { AccountSettingsComponent } from 'app/core/dialogs/account-settings/account-settings.component';
@@ -8,6 +8,7 @@ import { AuthService } from 'app/core/services/authentication/auth.service';
   standalone: false,
   selector: 'app-header',
   templateUrl: './header.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './header.component.scss'
 })
 export class HeaderComponent implements OnInit {

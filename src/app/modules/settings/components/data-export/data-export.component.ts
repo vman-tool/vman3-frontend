@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { lastValueFrom } from 'rxjs';
 import { DatePipe } from '@angular/common';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -14,6 +14,7 @@ import { LocationLevel, LocationSelection } from 'app/shared/components/location
 @Component({
   standalone: false,
   selector: 'app-data-export',
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './data-export.component.html',
 })
 export class DataExportComponent implements OnInit {

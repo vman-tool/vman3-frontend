@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { MatDialog, MatDialogConfig } from '@angular/material/dialog';
 import { ErrorListService } from '../../services/error-list.service';
 import { DataCleanerComponent } from '../data-cleaner/data-cleaner.component';
@@ -13,6 +13,7 @@ export interface ErrorItem {
 @Component({
   standalone: false,
   selector: 'app-error-list',
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './error-list.component.html',
 })
 export class ErrorListComponent implements OnInit {

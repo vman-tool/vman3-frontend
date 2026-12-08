@@ -4,6 +4,7 @@ import {
   ChangeDetectorRef,
   effect,
   inject,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {
   BubbleDataPoint,
@@ -34,6 +35,7 @@ import { SettingConfigService } from '../../../settings/services/settings_config
   standalone: false,
   selector: 'app-graphs',
   templateUrl: './graphs.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./graphs.component.scss'],
 })
 export class GraphsComponent implements OnInit {
