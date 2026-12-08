@@ -1,5 +1,5 @@
 import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
-import { catchError, lastValueFrom, map, Observable } from 'rxjs';
+import { catchError, map, Observable } from 'rxjs';
 import { UsersService } from '../../services/users.service';
 import { MatDialog, MatDialogConfig } from '@angular/material/dialog';
 import { RoleFormComponent } from '../../dialogs/role-form/role-form.component';
@@ -39,10 +39,15 @@ export class RolesComponent implements OnInit {
     this.runPrivilegesCheck()
   }
 
-  async runPrivilegesCheck() {
-    this.canAddRoles = await lastValueFrom(this.authService.hasPrivilege([privileges.USERS_CREATE_ROLES, privileges.USERS_VIEW_PRIVILEGES]))
-    this.canUpdateRoles = await lastValueFrom(this.authService.hasPrivilege([privileges.USERS_UPDATE_ROLES, privileges.USERS_VIEW_PRIVILEGES]))
-    this.canDeleteRoles = await lastValueFrom(this.authService.hasPrivilege([privileges.USERS_DELETE_ROLES]))
+  // Subscribing directly (rather than `await lastValueFrom(...)`) matters here:
+  // hasPrivilege() resolves synchronously on a cached-privileges hit, but
+  // `await` always defers through a Promise microtask even for an
+  // already-resolved value - landing in the gap between Angular's initial
+  // check and its dev-mode verification pass, and throwing NG0100.
+  runPrivilegesCheck() {
+    this.authService.hasPrivilege([privileges.USERS_CREATE_ROLES, privileges.USERS_VIEW_PRIVILEGES]).subscribe(v => this.canAddRoles = v)
+    this.authService.hasPrivilege([privileges.USERS_UPDATE_ROLES, privileges.USERS_VIEW_PRIVILEGES]).subscribe(v => this.canUpdateRoles = v)
+    this.authService.hasPrivilege([privileges.USERS_DELETE_ROLES]).subscribe(v => this.canDeleteRoles = v)
   }
 
   notificationMessage(message: string): void {

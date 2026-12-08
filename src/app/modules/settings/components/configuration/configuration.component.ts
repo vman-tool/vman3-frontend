@@ -587,33 +587,42 @@ export class ConfigurationComponent {
     this.refreshVaFieldOptions();
   }
 
-  async hasAccess(privileges: string[]) {
-    return await lastValueFrom(this.authService.hasPrivilege(privileges));
+  hasAccess(privileges: string[]) {
+    return this.authService.hasPrivilege(privileges);
   }
 
-  async ngOnInit(): Promise<void> {
+  ngOnInit(): void {
     // Only load data if not already loaded
     if (!this.dataLoaded) {
       this.loadOdkApiData();
     }
 
-    this.dataAccess = {
-      addSystemConfigs: await this.hasAccess([privileges.SETTINGS_CREATE_SYSTEM_CONFIGS]),
-      updateSystemConfigs: await this.hasAccess([privileges.SETTINGS_UPDATE_SYSTEM_CONFIGS]),
-      viewSystemConfigs: await this.hasAccess([privileges.SETTINGS_VIEW_SYSTEM_CONFIGS]),
-      addODKSettings: await this.hasAccess([privileges.SETTINGS_CREATE_ODK_DETAILS]),
-      updateODKSettings: await this.hasAccess([privileges.SETTINGS_UPDATE_ODK_DETAILS]),
-      viewODKSettings: await this.hasAccess([privileges.SETTINGS_VIEW_ODK_DETAILS]),
-      addFieldMapping: await this.hasAccess([privileges.SETTINGS_CREATE_FIELD_MAPPING]),
-      updateFieldMapping: await this.hasAccess([privileges.SETTINGS_UPDATE_FIELD_MAPPING]),
-      viewFieldMapping: await this.hasAccess([privileges.SETTINGS_VIEW_FIELD_MAPPING]),
-      addSummaryFields: await this.hasAccess([privileges.SETTINGS_CREATE_VA_SUMMARY]),
-      updateSummaryFields: await this.hasAccess([privileges.SETTINGS_UPDATE_VA_SUMMARY]),
-      viewSummaryFields: await this.hasAccess([privileges.SETTINGS_VIEW_VA_SUMMARY]),
-      updateSystemImages: await this.hasAccess([privileges.SETTINGS_UPDATE_SYSTEM_IMAGES]),
-      canSyncODKQuestions: await this.hasAccess([privileges.ODK_QUESTIONS_SYNC]),
-
-    }
+    // forkJoin + a single subscribe (rather than sequential `await
+    // this.hasAccess(...)` calls) matters here: hasPrivilege() resolves
+    // synchronously on a cached-privileges hit, but `await` always defers
+    // through a Promise microtask even for an already-resolved value -
+    // landing in the gap between Angular's initial check and its dev-mode
+    // verification pass, and throwing NG0100. forkJoin of all-synchronous
+    // sources also emits synchronously, so this sets dataAccess atomically
+    // and, on a cache hit, within ngOnInit itself before the first check.
+    forkJoin({
+      addSystemConfigs: this.hasAccess([privileges.SETTINGS_CREATE_SYSTEM_CONFIGS]),
+      updateSystemConfigs: this.hasAccess([privileges.SETTINGS_UPDATE_SYSTEM_CONFIGS]),
+      viewSystemConfigs: this.hasAccess([privileges.SETTINGS_VIEW_SYSTEM_CONFIGS]),
+      addODKSettings: this.hasAccess([privileges.SETTINGS_CREATE_ODK_DETAILS]),
+      updateODKSettings: this.hasAccess([privileges.SETTINGS_UPDATE_ODK_DETAILS]),
+      viewODKSettings: this.hasAccess([privileges.SETTINGS_VIEW_ODK_DETAILS]),
+      addFieldMapping: this.hasAccess([privileges.SETTINGS_CREATE_FIELD_MAPPING]),
+      updateFieldMapping: this.hasAccess([privileges.SETTINGS_UPDATE_FIELD_MAPPING]),
+      viewFieldMapping: this.hasAccess([privileges.SETTINGS_VIEW_FIELD_MAPPING]),
+      addSummaryFields: this.hasAccess([privileges.SETTINGS_CREATE_VA_SUMMARY]),
+      updateSummaryFields: this.hasAccess([privileges.SETTINGS_UPDATE_VA_SUMMARY]),
+      viewSummaryFields: this.hasAccess([privileges.SETTINGS_VIEW_VA_SUMMARY]),
+      updateSystemImages: this.hasAccess([privileges.SETTINGS_UPDATE_SYSTEM_IMAGES]),
+      canSyncODKQuestions: this.hasAccess([privileges.ODK_QUESTIONS_SYNC]),
+    }).subscribe(result => {
+      this.dataAccess = result;
+    })
   }
 
   loadOdkApiData(): void {

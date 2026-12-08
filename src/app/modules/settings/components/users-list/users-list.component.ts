@@ -1,7 +1,7 @@
 import { Component, Input, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { UsersService } from '../../services/users.service';
 import { MatDialog, MatDialogConfig } from '@angular/material/dialog';
-import { catchError, debounceTime, lastValueFrom, map, Observable, Subject, Subscription } from 'rxjs';
+import { catchError, debounceTime, map, Observable, Subject, Subscription } from 'rxjs';
 import { AssignRolesFormComponent } from '../../dialogs/assign-roles-form/assign-roles-form.component';
 import { UserFormComponent } from '../../dialogs/user-form/user-form.component';
 import { ViewUserComponent } from '../../dialogs/view-user/view-user.component';
@@ -65,13 +65,18 @@ export class UsersListComponent implements OnInit {
     this.loadSystemConfigurations()
   }
 
-  async runPrivilegesCheck() {
-    this.canAddUsers = await lastValueFrom(this.authService.hasPrivilege([privileges.USERS_CREATE_USER]))
-    this.canUpdateUsers = await lastValueFrom(this.authService.hasPrivilege([privileges.USERS_UPDATE_USER]))
-    this.canDeactivateUser = await lastValueFrom(this.authService.hasPrivilege([privileges.USERS_DEACTIVATE_USER]))
-    this.canAssignRoles = await lastValueFrom(this.authService.hasPrivilege([privileges.USERS_ASSIGN_ROLES, privileges.USERS_VIEW_ROLES]))
-    this.canLimitDataAccess = await lastValueFrom(this.authService.hasPrivilege([privileges.USERS_LIMIT_DATA_ACCESS]))
-    this.canUpdateLimitLabels = await lastValueFrom(this.authService.hasPrivilege([privileges.USERS_UPDATE_ACCESS_LIMIT_LABELS]))
+  // Subscribing directly (rather than `await lastValueFrom(...)`) matters here:
+  // hasPrivilege() resolves synchronously on a cached-privileges hit, but
+  // `await` always defers through a Promise microtask even for an
+  // already-resolved value - landing in the gap between Angular's initial
+  // check and its dev-mode verification pass, and throwing NG0100.
+  runPrivilegesCheck() {
+    this.authService.hasPrivilege([privileges.USERS_CREATE_USER]).subscribe(v => this.canAddUsers = v)
+    this.authService.hasPrivilege([privileges.USERS_UPDATE_USER]).subscribe(v => this.canUpdateUsers = v)
+    this.authService.hasPrivilege([privileges.USERS_DEACTIVATE_USER]).subscribe(v => this.canDeactivateUser = v)
+    this.authService.hasPrivilege([privileges.USERS_ASSIGN_ROLES, privileges.USERS_VIEW_ROLES]).subscribe(v => this.canAssignRoles = v)
+    this.authService.hasPrivilege([privileges.USERS_LIMIT_DATA_ACCESS]).subscribe(v => this.canLimitDataAccess = v)
+    this.authService.hasPrivilege([privileges.USERS_UPDATE_ACCESS_LIMIT_LABELS]).subscribe(v => this.canUpdateLimitLabels = v)
   }
   
 
