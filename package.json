@@ -82,5 +82,8 @@
     "postcss": "^8.5.18",
     "tailwindcss": "^3.4.7",
     "typescript": "~5.8.3"
+  },
+  "overrides": {
+    "ws": "^8.23.1"
   }
 }
