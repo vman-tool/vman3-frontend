@@ -2,7 +2,7 @@ import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { PcvaSettingsService } from '../../services/pcva-settings.service';
-import { catchError, lastValueFrom, map, Observable } from 'rxjs';
+import { catchError, map, Observable } from 'rxjs';
 import { AddIcd10CategoryTypeComponent } from '../../dialogs/add-icd10-category-type/add-icd10-category-type.component';
 import * as privileges  from 'app/shared/constants/privileges.constants';
 import { AuthService } from 'app/core/services/authentication/auth.service';
@@ -43,10 +43,15 @@ export class Icd10CategoryTypeComponent {
       this.runPrivilegesCheck();
     }
 
-    async runPrivilegesCheck() {
-      this.canAddCodeCategoryType = await lastValueFrom(this.authService.hasPrivilege([privileges.PCVA_CREATE_ICD10_CATEGORY_TYPES]));
-      this.canUpdateCodeCategoryType = await lastValueFrom(this.authService.hasPrivilege([privileges.PCVA_UPDATE_ICD10_CATEGORY_TYPES]));
-      this.canDeleteCodeCategoryType = await lastValueFrom(this.authService.hasPrivilege([privileges.PCVA_DELETE_ICD10_CATEGORY_TYPES]));
+    // Subscribing directly (rather than `await lastValueFrom(...)`) matters here:
+    // hasPrivilege() resolves synchronously on a cached-privileges hit, but
+    // `await` always defers through a Promise microtask even for an
+    // already-resolved value - landing in the gap between Angular's initial
+    // check and its dev-mode verification pass, and throwing NG0100.
+    runPrivilegesCheck() {
+      this.authService.hasPrivilege([privileges.PCVA_CREATE_ICD10_CATEGORY_TYPES]).subscribe(v => this.canAddCodeCategoryType = v);
+      this.authService.hasPrivilege([privileges.PCVA_UPDATE_ICD10_CATEGORY_TYPES]).subscribe(v => this.canUpdateCodeCategoryType = v);
+      this.authService.hasPrivilege([privileges.PCVA_DELETE_ICD10_CATEGORY_TYPES]).subscribe(v => this.canDeleteCodeCategoryType = v);
     }
   
     loadICD10CodeCategoryTypes(){
