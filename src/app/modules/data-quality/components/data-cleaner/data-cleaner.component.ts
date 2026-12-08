@@ -1,4 +1,4 @@
-import { Component, OnInit, Inject } from '@angular/core';
+import { Component, OnInit, Inject, ChangeDetectionStrategy } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { DataCleanerService } from '../../services/data-cleaner.service';
 import { ErrorItem } from '../error-list/error-list.component';
@@ -18,6 +18,7 @@ export interface AuditEntry {
 @Component({
   standalone: false,
   selector: 'app-data-cleaner',
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './data-cleaner.component.html',
 })
 export class DataCleanerComponent implements OnInit {

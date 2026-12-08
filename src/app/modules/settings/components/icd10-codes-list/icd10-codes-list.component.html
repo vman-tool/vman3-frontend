@@ -130,7 +130,7 @@
                 </table>
                 <div class="px-5 py-2 bg-white border-t flex flex-col xs:flex-row" *ngIf="params?.icd10Data?.total > 0">
                     <mat-paginator [showFirstLastButtons]="true" [pageSizeOptions]="[5, 10, 20, 50]"
-                        [length]="params?.icd10Data?.total" [pageIndex]="pageNumber" [pageSize]="limit"
+                        [length]="$safeNavigationMigration(params?.icd10Data?.total)" [pageIndex]="pageNumber" [pageSize]="limit"
                         (page)="onPageChange($event)"></mat-paginator>
                 </div>
             </div>

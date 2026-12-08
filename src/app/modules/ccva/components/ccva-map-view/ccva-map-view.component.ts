@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, HostListener, Input, OnChanges, OnDestroy, SimpleChanges } from '@angular/core';
+import { AfterViewInit, Component, HostListener, Input, OnChanges, OnDestroy, SimpleChanges, ChangeDetectionStrategy } from '@angular/core';
 // Same global-script Leaflet setup as maps/components/map-data - see that
 // component's comment for why the type-only markercluster import and the
 // `declare const L` (rather than `import * as L`) are both needed.
@@ -55,6 +55,7 @@ type BreakdownEntry = DonutBreakdownEntry;
   standalone: false,
   selector: 'app-ccva-map-view',
   templateUrl: './ccva-map-view.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './ccva-map-view.component.scss',
 })
 export class CcvaMapViewComponent implements AfterViewInit, OnChanges, OnDestroy {

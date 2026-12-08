@@ -1,4 +1,4 @@
-import { Component, HostListener, OnInit } from '@angular/core';
+import { Component, HostListener, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MatDialog, MatDialogConfig } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -87,6 +87,7 @@ const ALGO_LABELS: { [key: string]: string } = {
   standalone: false,
   selector: 'app-compare-cod',
   templateUrl: './compare-cod.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './compare-cod.component.scss',
 })
 export class CompareCodComponent implements OnInit {

@@ -1,5 +1,5 @@
 import { TriggersService } from './../../../../core/services/triggers/triggers.service';
-import { Component, HostListener, OnInit } from '@angular/core';
+import { Component, HostListener, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { ConfirmationDialogComponent } from '../../../../shared/dialogs/confirm/confirmation-dialog.component';
 import { CcvaService } from '../../services/ccva.service';
@@ -10,6 +10,7 @@ import { Router } from '@angular/router';
   standalone: false,
   selector: 'app-list-ccva',
   templateUrl: './list-ccva.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./list-ccva.component.scss'],
 })
 export class ListCcvaComponent implements OnInit {

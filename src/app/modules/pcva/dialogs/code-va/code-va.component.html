@@ -149,17 +149,17 @@
       <div class="flex-1 min-h-0 p-4 overflow-auto">
         <app-coding-sheet
           *ngIf="record && data?.icdCodes && data?.fieldsMapping; else codingUnavailable"
-          [icdCodes]="data?.icdCodes"
-          [settings]="data?.fieldsMapping"
+          [icdCodes]="$safeNavigationMigration($safeNavigationMigration(data?.icdCodes))"
+          [settings]="$safeNavigationMigration($safeNavigationMigration(data?.fieldsMapping))"
           [vaRecord]="record"
-          [codedVA]="data?.codedData"
-          [discordants]="data?.discordants"
-          [messages]="data?.messages"
-          [allowChat]="data?.allowChat"
-          [showOtherCodersWork]="data?.showOtherCodersWork"
+          [codedVA]="$safeNavigationMigration($safeNavigationMigration(data?.codedData))"
+          [discordants]="$safeNavigationMigration($safeNavigationMigration(data?.discordants))"
+          [messages]="$safeNavigationMigration($safeNavigationMigration(data?.messages))"
+          [allowChat]="$safeNavigationMigration($safeNavigationMigration(data?.allowChat))"
+          [showOtherCodersWork]="$safeNavigationMigration($safeNavigationMigration(data?.showOtherCodersWork))"
           [enableMLIntegration]="enableMLIntegration"
-          [current_user]="data?.current_user"
-          [coders]="data?.coders"
+          [current_user]="$safeNavigationMigration($safeNavigationMigration(data?.current_user))"
+          [coders]="$safeNavigationMigration($safeNavigationMigration(data?.coders))"
           (save)="onSave($event)"
         ></app-coding-sheet>
 

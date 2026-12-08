@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, Inject, OnInit } from '@angular/core';
+import { AfterViewInit, Component, Inject, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { PcvaSettingsService } from '../../services/pcva-settings.service';
@@ -9,6 +9,7 @@ import { lastValueFrom } from 'rxjs';
   standalone: false,
   selector: 'app-add-icd10-codes',
   templateUrl: './add-icd10-codes.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './add-icd10-codes.component.scss'
 })
 export class AddIcd10CodesComponent implements OnInit, AfterViewInit {

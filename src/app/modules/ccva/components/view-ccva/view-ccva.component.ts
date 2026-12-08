@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router'; // Import ActivatedRoute
 import { Subscription } from 'rxjs';
 import { ConfigService } from '../../../../app.service';
@@ -11,6 +11,7 @@ import { Location } from '@angular/common'; // Import Location service
   standalone: false,
   selector: 'app-view-ccva',
   templateUrl: './view-ccva.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './view-ccva.component.scss',
 })
 export class ViewCcvaComponent implements OnInit, OnDestroy {

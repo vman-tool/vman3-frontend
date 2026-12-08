@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { SystemImages } from '../../interface';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { ConfigService } from 'app/app.service';
@@ -35,6 +35,7 @@ const VALID_IMAGE_EXTENSIONS = ['jpg', 'jpeg', 'png', 'ico', 'svg', 'gif', 'webp
   standalone: false,
   selector: 'app-update-system-images',
   templateUrl: './update-system-images.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './update-system-images.component.scss'
 })
 export class UpdateSystemImagesComponent implements OnInit {

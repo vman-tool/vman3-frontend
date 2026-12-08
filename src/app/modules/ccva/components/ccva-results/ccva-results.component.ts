@@ -1,4 +1,4 @@
-import { Component, HostListener, OnInit } from '@angular/core';
+import { Component, HostListener, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MatDialog, MatDialogConfig } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -70,6 +70,7 @@ const LOCATION_GROUP_BY_VALUES = ['region', 'district', 'ward'];
   standalone: false,
   selector: 'app-ccva-results',
   templateUrl: './ccva-results.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './ccva-results.component.scss',
 })
 export class CcvaResultsComponent implements OnInit {

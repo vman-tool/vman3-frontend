@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, Inject, OnInit } from '@angular/core';
+import { AfterViewInit, Component, Inject, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { AuthService } from 'app/core/services/authentication/auth.service';
 import { lastValueFrom } from 'rxjs';
@@ -9,6 +9,7 @@ import { MatSnackBar } from '@angular/material/snack-bar';
   standalone: false,
   selector: 'app-role-form',
   templateUrl: './role-form.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './role-form.component.scss'
 })
 export class RoleFormComponent implements OnInit, AfterViewInit {

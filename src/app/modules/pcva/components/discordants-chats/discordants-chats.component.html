@@ -19,7 +19,7 @@
                     <span
                         [class]="message?.created_by === current_user?.uuid ? 'text-xs opacity-75' : 'text-xs text-white-500'">
                         <i>
-                            {{ message?.created_at | date:'dd/MM/yyyy HH:mm' }}
+                            {{ $safeNavigationMigration(message?.created_at) | date:'dd/MM/yyyy HH:mm' }}
                         </i>
                     </span>
                 </div>

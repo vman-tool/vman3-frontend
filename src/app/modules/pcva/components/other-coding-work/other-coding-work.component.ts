@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, Input } from '@angular/core';
+import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
 import { MatExpansionModule } from '@angular/material/expansion';
 import { JoinIcdCodesPipe } from '../../pipes/join-icd-codes.pipe';
 
@@ -8,6 +8,7 @@ import { JoinIcdCodesPipe } from '../../pipes/join-icd-codes.pipe';
   standalone: true,
   imports: [CommonModule, MatExpansionModule, JoinIcdCodesPipe],
   templateUrl: './other-coding-work.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './other-coding-work.component.scss'
 })
 export class OtherCodingWorkComponent {

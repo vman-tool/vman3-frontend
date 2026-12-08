@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, Inject, OnDestroy, OnInit } from '@angular/core';
+import { AfterViewInit, Component, Inject, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { VaRecordsService } from '../../../modules/pcva/services/va-records/va-records.service';
 import { debounceTime, distinctUntilChanged, firstValueFrom, Subject, takeUntil } from 'rxjs';
@@ -40,6 +40,7 @@ interface PcvaCod {
   standalone: false,
   selector: 'app-view-va',
   templateUrl: './view-va.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './view-va.component.scss',
 })
 export class ViewVaComponent implements OnInit, AfterViewInit, OnDestroy {

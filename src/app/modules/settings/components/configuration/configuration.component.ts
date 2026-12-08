@@ -1,5 +1,5 @@
 import { ExpectedDeathsNode, FieldMapping, SystemConfig, SystemImages, VaSummaryCodOptions } from '../../interface';
-import { Component, HostListener } from '@angular/core';
+import { Component, HostListener, ChangeDetectionStrategy } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { MatDialog, MatDialogConfig } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -21,6 +21,7 @@ import { SharedConfirmationComponent } from 'app/shared/dialogs/shared-confirmat
   standalone: false,
   selector: 'app-configuration',
   templateUrl: './configuration.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./configuration.component.scss'],
 })
 export class ConfigurationComponent {

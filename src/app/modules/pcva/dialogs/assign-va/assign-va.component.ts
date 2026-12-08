@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, Inject, OnInit } from '@angular/core';
+import { AfterViewInit, Component, Inject, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { VaRecordsService } from '../../services/va-records/va-records.service';
 import { catchError, lastValueFrom, map, Observable } from 'rxjs';
@@ -19,6 +19,7 @@ interface AssignColumn {
   standalone: false,
   selector: 'app-assign-va',
   templateUrl: './assign-va.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './assign-va.component.scss'
 })
 export class AssignVaComponent implements OnInit, AfterViewInit {

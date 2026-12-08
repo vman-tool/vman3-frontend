@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, Inject, OnInit } from '@angular/core';
+import { AfterViewInit, Component, Inject, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { VaRecordsService } from '../../services/va-records/va-records.service';
 import { catchError, lastValueFrom, map, Observable } from 'rxjs';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
@@ -17,6 +17,7 @@ interface UnassignColumn {
   standalone: false,
   selector: 'app-unassign-va',
   templateUrl: './unassign-va.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './unassign-va.component.scss'
 })
 export class UnassignVaComponent implements OnInit, AfterViewInit {

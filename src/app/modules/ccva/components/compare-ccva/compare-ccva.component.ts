@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { Location } from '@angular/common';
 import { forkJoin } from 'rxjs';
@@ -20,6 +20,7 @@ interface GroupChart {
 @Component({
   standalone: false,
   selector: 'app-compare-ccva',
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './compare-ccva.component.html',
 })
 export class CompareCcvaComponent implements OnInit {

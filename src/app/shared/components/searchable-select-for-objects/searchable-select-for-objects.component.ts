@@ -5,6 +5,7 @@ import {
   Input,
   OnInit,
   Output,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -16,6 +17,7 @@ import { SearchFieldOption } from 'app/shared/interface/main.interface';
   selector: 'app-searchable-select-for-objects',
   templateUrl: './searchable-select-for-objects.component.html',
   styleUrl: './searchable-select-for-objects.component.scss',
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [CommonModule, FormsModule, MatTooltipModule],
 })
 export class SearchableSelectForObjectsComponent implements OnInit {

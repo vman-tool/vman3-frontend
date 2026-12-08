@@ -1,10 +1,11 @@
-import { Component, computed, effect, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { UserActivityService } from 'app/core/services/user-activity/user-activity.service';
 
 @Component({
   selector: 'app-session-warning-modal',
   standalone: false,
   templateUrl: './session-warning-modal.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './session-warning-modal.component.scss'
 })
 export class SessionWarningModalComponent {

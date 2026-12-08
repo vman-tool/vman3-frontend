@@ -6,6 +6,7 @@ import {
   NgZone,
   effect,
   inject,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { DatePipe } from '@angular/common';
 // L is loaded as a global script (angular.json scripts[]) so that
@@ -42,6 +43,7 @@ type DqaMarker = L.Marker & { dqaTier?: TierColor };
   standalone: false,
   selector: 'app-map-data',
   templateUrl: './map-data.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./map-data.component.scss'],
 })
 export class MapDataComponent implements OnInit, OnDestroy, AfterViewInit {

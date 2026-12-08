@@ -4,7 +4,7 @@
   <div class="flex gap-4 justify-between items-center px-6 py-4 border-b border-gray-200">
     <div class="min-w-0">
       <h2 class="text-lg font-semibold text-gray-900">
-        Unassign VA from {{ coder?.name | titlecase }}
+        Unassign VA from {{ $safeNavigationMigration(coder?.name) | titlecase }}
       </h2>
       <p class="mt-0.5 text-sm text-gray-500">
         {{ params?.vaRecords?.total ?? 0 | number }} record(s) currently assigned and not yet coded
@@ -36,8 +36,8 @@
           <th class="px-4 py-3 w-40 text-left border-b border-gray-200">Other coders</th>
           <!-- Select sits last, nearest the action buttons in the footer -->
           <th class="px-4 py-3 w-14 text-center border-b border-gray-200">
-            <input type="checkbox" (change)="toggleAll(params?.vaRecords?.data)"
-              [checked]="allSelected(params?.vaRecords?.data)"
+            <input type="checkbox" (change)="toggleAll($safeNavigationMigration(params?.vaRecords?.data))"
+              [checked]="allSelected($safeNavigationMigration(params?.vaRecords?.data))"
               class="w-4 h-4 rounded border-gray-300 cursor-pointer accent-red-600" />
           </th>
         </tr>
@@ -74,7 +74,7 @@
 
         <tr *ngIf="!params?.vaRecords?.data?.length && !loadingData">
           <td [attr.colspan]="columns.length + 2" class="px-4 py-12 text-center text-gray-500">
-            {{ coder?.name | titlecase }} has no uncoded assignments to unassign.
+            {{ $safeNavigationMigration(coder?.name) | titlecase }} has no uncoded assignments to unassign.
           </td>
         </tr>
       </tbody>

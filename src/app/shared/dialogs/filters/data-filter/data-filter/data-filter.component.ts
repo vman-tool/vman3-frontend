@@ -1,4 +1,4 @@
-import { Component, Inject, OnInit } from '@angular/core';
+import { Component, Inject, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 
 import { DatePipe } from '@angular/common';
@@ -8,6 +8,7 @@ import { LocationService } from '../../../../services/location.service';
   standalone: false,
   selector: 'app-data-filter',
   templateUrl: './data-filter.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./data-filter.component.scss'],
 })
 export class DataFilterComponent implements OnInit {

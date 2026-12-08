@@ -2,6 +2,7 @@ import {
   Component,
   OnDestroy,
   OnInit,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { SettingConfigService } from '../../../modules/settings/services/settings_configs.service';
 import { settingsConfigData, SystemImages } from '../../../modules/settings/interface';
@@ -12,6 +13,7 @@ import { ConfigService } from 'app/app.service';
   standalone: false,
   selector: 'app-body',
   templateUrl: './body.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './body.component.scss',
 })
 export class BodyComponent implements OnInit, OnDestroy {
