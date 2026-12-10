@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, OnInit, ChangeDetectionStrategy } from "@angular/core";
+import { AfterViewInit, ChangeDetectorRef, Component, OnInit, ChangeDetectionStrategy } from "@angular/core";
 import { Router } from "@angular/router";
 import { MatDialog } from '@angular/material/dialog';
 import {
@@ -42,7 +42,8 @@ export class LoginComponent implements OnInit, AfterViewInit {
     private configService: ConfigService,
     private versionService: VersionService,
     private router: Router,
-    private snackBar: MatSnackBar
+    private snackBar: MatSnackBar,
+    private cdr: ChangeDetectorRef
   ) {}
 
   ngOnInit() {
@@ -207,6 +208,10 @@ export class LoginComponent implements OnInit, AfterViewInit {
             this.systemImages = response?.data[0]
           }
           this.updateSystemImages()
+          // Settle this immediately - otherwise the logo/background <img>
+          // bindings stay on their stale (undefined/broken-looking) value
+          // until some unrelated click forces a render.
+          this.cdr.detectChanges();
         },
         error: (error) => {
           console.log("Failed to load system images")

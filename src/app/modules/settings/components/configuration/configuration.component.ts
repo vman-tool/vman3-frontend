@@ -1,5 +1,5 @@
 import { ExpectedDeathsNode, FieldMapping, SystemConfig, SystemImages, VaSummaryCodOptions } from '../../interface';
-import { Component, HostListener, ChangeDetectionStrategy } from '@angular/core';
+import { ChangeDetectorRef, Component, HostListener, ChangeDetectionStrategy } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { MatDialog, MatDialogConfig } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -504,6 +504,7 @@ export class ConfigurationComponent {
     private fb: FormBuilder,
     private snackBar: MatSnackBar,
     private dialog: MatDialog,
+    private cdr: ChangeDetectorRef,
   ) {
     this.odkApiConfigForm = this.fb.group({
       url: ['', [Validators.required, Validators.pattern(/^(https?:\/\/[^\s]+)$/)]],
@@ -666,10 +667,12 @@ export class ConfigurationComponent {
         }
         this.isLoading = false; // Stop isLoading
         this.dataLoaded = true; // Mark data as loaded
+        this.cdr.detectChanges();
       },
       error: (error) => {
         console.error('Failed to load ODK API data:', error);
         this.isLoading = false; // Stop isLoading even on error
+        this.cdr.detectChanges();
       },
     });
   }
@@ -1014,10 +1017,12 @@ export class ConfigurationComponent {
       next: (res: any) => {
         this.mlModelInfo = res?.data ?? null;
         this.mlModelLoading = false;
+        this.cdr.detectChanges();
       },
       error: () => {
         this.mlModelError = 'Failed to load model information.';
         this.mlModelLoading = false;
+        this.cdr.detectChanges();
       },
     });
   }
@@ -1057,10 +1062,12 @@ export class ConfigurationComponent {
           this.dictionarySecondLanguage = others[0] ?? '';
         }
         this.dictionaryLoading = false;
+        this.cdr.detectChanges();
       },
       error: () => {
         this.dictionaryError = 'Could not load the data dictionary.';
         this.dictionaryLoading = false;
+        this.cdr.detectChanges();
       },
     });
   }
