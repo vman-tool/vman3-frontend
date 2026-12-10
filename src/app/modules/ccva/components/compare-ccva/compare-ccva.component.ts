@@ -1,4 +1,4 @@
-import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { Location } from '@angular/common';
 import { forkJoin } from 'rxjs';
@@ -95,6 +95,7 @@ export class CompareCcvaComponent implements OnInit {
     private route: ActivatedRoute,
     private ccvaService: CcvaService,
     public location: Location,
+    private cdr: ChangeDetectorRef,
   ) {}
 
   ngOnInit(): void {
@@ -110,7 +111,12 @@ export class CompareCcvaComponent implements OnInit {
       next: ([res1, res2]: any) => {
         const d1 = res1.data?.[0];
         const d2 = res2.data?.[0];
-        if (!d1 || !d2) { this.error = true; this.isLoading = false; return; }
+        if (!d1 || !d2) {
+          this.error = true;
+          this.isLoading = false;
+          this.cdr.detectChanges();
+          return;
+        }
 
         this.meta1 = {
           algorithm:     algo1 || d1.algorithm || '',
@@ -130,8 +136,17 @@ export class CompareCcvaComponent implements OnInit {
         this.charts1 = this.buildCharts(this.rawGraphs1);
         this.charts2 = this.buildCharts(this.rawGraphs2);
         this.isLoading = false;
+        // Settle this immediately rather than waiting for whatever zone
+        // tick happens to pick it up - otherwise the charts/spinner stay
+        // stuck on isLoading's old value until some unrelated click forces
+        // a render.
+        this.cdr.detectChanges();
       },
-      error: () => { this.error = true; this.isLoading = false; },
+      error: () => {
+        this.error = true;
+        this.isLoading = false;
+        this.cdr.detectChanges();
+      },
     });
   }
 
