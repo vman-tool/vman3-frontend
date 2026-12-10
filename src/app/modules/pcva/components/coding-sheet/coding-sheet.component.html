@@ -567,6 +567,43 @@
                 </div>
               </div>
 
+              <!-- Full ranked candidate list, not just cause/runner-up - a
+                   close multi-way spread (e.g. several causes all sitting
+                   near 10%) reads very differently from one cause clearly
+                   ahead, and the two-box summary above can't show that. -->
+              <div *ngIf="ml.top_candidates?.length > 1" class="mt-4">
+                <div class="text-sm font-semibold text-gray-900">Top candidates</div>
+                <div class="mt-2 space-y-1.5">
+                  <div *ngFor="let candidate of ml.top_candidates"
+                    class="grid grid-cols-[1fr_minmax(90px,140px)_48px] gap-3 items-center">
+                    <span class="text-sm truncate"
+                      [ngClass]="candidate.cause === ml.cause ? 'font-semibold text-gray-900' : 'text-gray-700'">
+                      {{ candidate.cause }}
+                    </span>
+                    <div class="w-full h-2 bg-gray-100 rounded overflow-hidden">
+                      <div class="h-full bg-blue-500 rounded"
+                        [style.width.%]="candidate.probability * 100"></div>
+                    </div>
+                    <span class="text-xs text-right text-gray-600 tabular-nums">
+                      {{ asPercent(candidate.probability) }}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Location is never a model input (see
+                   ml_analysis_service.py's _fetch_location_context) - shown
+                   only so a reviewer can bring their own knowledge of local
+                   disease patterns (e.g. malaria endemicity) to bear, the
+                   same way a clinician naturally would. -->
+              <div *ngIf="ml.location_context?.length" class="flex flex-wrap items-center gap-2 p-2 mt-3 text-xs bg-gray-50 rounded-md border border-gray-200">
+                <i class="ph ph-map-pin text-gray-400"></i>
+                <span *ngFor="let place of ml.location_context; let last = last" class="text-gray-700">
+                  <span class="text-gray-400">{{ place.label }}:</span> {{ place.value }}<span *ngIf="!last">,</span>
+                </span>
+                <span class="text-gray-400 italic">(for your own context - not used by the model)</span>
+              </div>
+
               <!-- Feature attribution, from XGBoost's own TreeSHAP. Bars are
                    scaled against the strongest contributor in this record, so
                    they compare within one explanation and not across records. -->
