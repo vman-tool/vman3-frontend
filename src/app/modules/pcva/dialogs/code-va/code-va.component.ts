@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, ElementRef, Inject, OnDestroy, OnInit, ViewChild, ChangeDetectionStrategy } from '@angular/core';
+import { AfterViewInit, ChangeDetectorRef, Component, ElementRef, Inject, OnDestroy, OnInit, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { VaRecordsService } from '../../services/va-records/va-records.service';
 import { debounceTime, distinctUntilChanged, firstValueFrom, Subject, takeUntil } from 'rxjs';
@@ -82,7 +82,8 @@ export class CodeVaComponent implements OnInit, AfterViewInit, OnDestroy {
     private vaRecordsService: VaRecordsService,
     private vaDictionaryService: VaDictionaryService,
     private pcvaSettingsService: PcvaSettingsService,
-    private snackBar: MatSnackBar
+    private snackBar: MatSnackBar,
+    private cdr: ChangeDetectorRef
   ) {
     // The PCVA tables pass the id as a bare string; accept a row object too, so
     // this dialog behaves like the VA record viewer whatever the caller sends.
@@ -109,6 +110,8 @@ export class CodeVaComponent implements OnInit, AfterViewInit, OnDestroy {
     } catch {
       // Absent or unreadable configuration means the panel stays hidden.
       this.enableMLIntegration = false;
+    } finally {
+      this.cdr.detectChanges();
     }
   }
 
@@ -190,6 +193,7 @@ export class CodeVaComponent implements OnInit, AfterViewInit, OnDestroy {
     if (!this.vaId) {
       this.loadError = 'This VA record could not be identified, so nothing was loaded.';
       this.loading = false;
+      this.cdr.detectChanges();
       return;
     }
 
@@ -217,6 +221,11 @@ export class CodeVaComponent implements OnInit, AfterViewInit, OnDestroy {
       this.loadError = 'This VA record could not be loaded. Please try again.';
     } finally {
       this.loading = false;
+      // Settle this immediately - this dialog's data finishes loading via a
+      // chain of several `await`s, so whatever zone tick happens to notice
+      // it can lag well behind the response actually arriving (same root
+      // cause already fixed on view-va.component.ts, which this mirrors).
+      this.cdr.detectChanges();
     }
   }
 
