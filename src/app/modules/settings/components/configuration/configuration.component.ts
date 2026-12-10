@@ -221,10 +221,12 @@ export class ConfigurationComponent {
         this.applyExpectedDeathsPeriods(data.periods ?? []);
         this.recomputeFilteredExpectedDeathsTree();
         this.expectedDeathsLoading = false;
+        this.cdr.detectChanges();
       },
       error: () => {
         this.expectedDeathsError = 'Could not load expected deaths.';
         this.expectedDeathsLoading = false;
+        this.cdr.detectChanges();
       },
     });
   }
@@ -284,10 +286,12 @@ export class ConfigurationComponent {
           this.applyExpectedDeathsPeriods(data.periods ?? this.expectedDeathsPeriods);
           this.recomputeFilteredExpectedDeathsTree();
         }
+        this.cdr.detectChanges();
       },
       error: (err: any) => {
         this.editingDeathsSaving = false;
         this.editingDeathsError = err?.error?.detail ?? err?.error?.message ?? 'Failed to save.';
+        this.cdr.detectChanges();
       },
     });
   }
@@ -336,12 +340,14 @@ export class ConfigurationComponent {
         this.applyExpectedDeathsPeriods(data?.periods ?? []);
         this.recomputeFilteredExpectedDeathsTree();
         this.snackBar.open(res?.message ?? `Deleted ${node.label}.`, 'Close', { duration: 3000 });
+        this.cdr.detectChanges();
       },
       error: (err: any) => {
         this.deletingDeathsKey = null;
         this.snackBar.open(
           err?.error?.detail ?? err?.error?.message ?? 'Failed to delete.', 'Close', { duration: 4000 }
         );
+        this.cdr.detectChanges();
       },
     });
   }
@@ -406,10 +412,12 @@ export class ConfigurationComponent {
         if (language === this.dictionaryPrimaryLanguage) row.label = text;
         this.editingSaving = false;
         this.cancelEditLabel();
+        this.cdr.detectChanges();
       },
       error: (err: any) => {
         this.editingError = err?.error?.detail ?? 'Could not save the label.';
         this.editingSaving = false;
+        this.cdr.detectChanges();
       },
     });
   }
@@ -700,6 +708,7 @@ export class ConfigurationComponent {
           duration: 3000,
         });
         this.refreshData();
+        this.cdr.detectChanges();
       },
       error: (error) => {
         this.isSavingVaSummary = false;
@@ -712,6 +721,7 @@ export class ConfigurationComponent {
           duration: 6000,
           panelClass: ['error-snackbar'],
         });
+        this.cdr.detectChanges();
       },
     });
   }
@@ -728,6 +738,7 @@ export class ConfigurationComponent {
               duration: 3000,
             });
             this.refreshData();
+            this.cdr.detectChanges();
           },
           error: (error) => {
             this.isSavingOdkConfig = false;
@@ -740,6 +751,7 @@ export class ConfigurationComponent {
               duration: 6000,
               panelClass: ['error-snackbar'],
             });
+            this.cdr.detectChanges();
           },
         });
     } else {
@@ -771,6 +783,7 @@ export class ConfigurationComponent {
               duration: 3000,
             });
             this.refreshData();
+            this.cdr.detectChanges();
           },
           error: (error) => {
             this.isSavingSystemConfig = false;
@@ -783,6 +796,7 @@ export class ConfigurationComponent {
               duration: 6000,
               panelClass: ['error-snackbar'],
             });
+            this.cdr.detectChanges();
           },
         });
     } else {
@@ -826,6 +840,7 @@ export class ConfigurationComponent {
               duration: 3000,
             });
             this.refreshData();
+            this.cdr.detectChanges();
           },
           error: (error) => {
             this.isSavingFieldMapping = false;
@@ -838,6 +853,7 @@ export class ConfigurationComponent {
               duration: 6000,
               panelClass: ['error-snackbar'],
             });
+            this.cdr.detectChanges();
           },
         });
     } else {
@@ -867,9 +883,11 @@ export class ConfigurationComponent {
     this.loadQuestions().then(() => {
       this.isQuestionsSyncTabLoading = false;
       console.log('Questions Synchronization tab loaded');
+      this.cdr.detectChanges();
     }).catch((error) => {
       console.error('Error loading questions tab:', error);
       this.isQuestionsSyncTabLoading = false;
+      this.cdr.detectChanges();
     });
   }
 
@@ -937,6 +955,7 @@ export class ConfigurationComponent {
     }
 
     this.isQuestionsSyncing = false;
+    this.cdr.detectChanges();
   }
 
   async onSyncQuestions() {
@@ -1002,6 +1021,7 @@ export class ConfigurationComponent {
 
     this.isQuestionsSyncing = false;
     this.refreshVaFieldOptions();
+    this.cdr.detectChanges();
   }
 
   onForceCheck(event: any, isChecked: boolean) {
@@ -1110,11 +1130,13 @@ export class ConfigurationComponent {
         this.loadDataDictionary();
         this.loadExpectedDeaths();
         this.refreshQuestionsFromBackend();
+        this.cdr.detectChanges();
       },
       error: (err: any) => {
         this.xformUploadError =
           err?.error?.detail ?? err?.error?.message ?? 'Upload failed. Please check the file and try again.';
         this.xformUploading = false;
+        this.cdr.detectChanges();
       },
     });
   }
@@ -1148,11 +1170,13 @@ export class ConfigurationComponent {
         const d = res?.data ?? {};
         this.mlValidated = { version: d.version, algorithm: d.algorithm, notes: d.notes, metrics: d.metrics };
         this.mlValidating = false;
+        this.cdr.detectChanges();
       },
       error: (err: any) => {
         this.mlUploadError = err?.error?.detail ?? 'This file could not be validated.';
         this.mlUploadFile = null; // invalid file - don't leave it selected/uploadable
         this.mlValidating = false;
+        this.cdr.detectChanges();
       },
     });
   }
@@ -1189,10 +1213,12 @@ export class ConfigurationComponent {
         this.mlUploadFile = null;
         this.mlValidated = null;
         this.mlUploading = false;
+        this.cdr.detectChanges();
       },
       error: (err: any) => {
         this.mlUploadError = err?.error?.detail ?? 'Upload failed. Please try again.';
         this.mlUploading = false;
+        this.cdr.detectChanges();
       },
     });
   }
@@ -1274,10 +1300,12 @@ export class ConfigurationComponent {
         this.mlModelInfo = res?.data ?? this.mlModelInfo;
         this.mlVersionsPage = 0;
         this.mlVersionActionBusy = false;
+        this.cdr.detectChanges();
       },
       error: (err: any) => {
         this.mlVersionActionError = err?.error?.detail ?? 'Could not restore that version.';
         this.mlVersionActionBusy = false;
+        this.cdr.detectChanges();
       },
     });
   }
@@ -1310,10 +1338,12 @@ export class ConfigurationComponent {
         // page), step back a page rather than showing a page with 0 rows.
         if (this.mlVersionsPage > 0 && this.mlPagedVersions.length === 0) { this.mlVersionsPage--; }
         this.mlVersionActionBusy = false;
+        this.cdr.detectChanges();
       },
       error: (err: any) => {
         this.mlVersionActionError = err?.error?.detail ?? 'Could not delete that version.';
         this.mlVersionActionBusy = false;
+        this.cdr.detectChanges();
       },
     });
   }
