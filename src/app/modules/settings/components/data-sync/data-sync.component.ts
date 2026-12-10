@@ -1,5 +1,6 @@
 import { DataSyncService, ActiveSyncStatus } from './../../services/data_sync.service';
 import {
+  ChangeDetectorRef,
   Component,
   ElementRef,
   OnDestroy,
@@ -161,6 +162,7 @@ export class DataSyncComponent implements OnInit, OnDestroy {
     private settingConfigService: SettingConfigService,
     private datePipe: DatePipe,
     private generalDqaService: GeneralDqaService,
+    private cdr: ChangeDetectorRef,
   ) { }
 
   async ngOnInit(): Promise<void> {
@@ -294,6 +296,11 @@ export class DataSyncComponent implements OnInit, OnDestroy {
           console.log('No sync status data in response, using default');
           // this.initializeDefaultSyncStatus();
         }
+        // Settle this immediately rather than waiting for whatever zone
+        // tick happens to pick it up - otherwise the spinner stays stuck on
+        // isLoadingSyncStatus's old value until some unrelated click forces
+        // a render.
+        this.cdr.detectChanges();
       },
       error: (error) => {
         this.isLoadingSyncStatus = false;
@@ -302,6 +309,7 @@ export class DataSyncComponent implements OnInit, OnDestroy {
         this.isDataSyncTabLoading = false; // Complete data sync tab loading even on error
         console.error('Error loading sync status from API:', error);
         // this.initializeDefaultSyncStatus();
+        this.cdr.detectChanges();
       }
     });
   }
@@ -1338,10 +1346,12 @@ export class DataSyncComponent implements OnInit, OnDestroy {
       next: (response: any) => {
         this.syncHistory = response?.data ?? [];
         this.isLoadingHistory = false;
+        this.cdr.detectChanges();
       },
       error: () => {
         this.syncHistory = [];
         this.isLoadingHistory = false;
+        this.cdr.detectChanges();
       },
     });
   }
