@@ -45,9 +45,10 @@ describe('ListCcvaComponent (unit)', () => {
     const snackBar = { open: jest.fn() } as any;
     const router = { navigate: jest.fn() } as any;
     const triggersService = { triggerCCVAListFunction$: new Subject<void>() } as any;
+    const cdr = { detectChanges: jest.fn() } as any;
 
-    const component = new ListCcvaComponent(ccvaService, dialog, snackBar, router, triggersService);
-    return { component, ccvaService, dialog, dialogAfterClosed, snackBar, router, triggersService };
+    const component = new ListCcvaComponent(ccvaService, dialog, snackBar, router, triggersService, cdr);
+    return { component, ccvaService, dialog, dialogAfterClosed, snackBar, router, triggersService, cdr };
   }
 
   describe('ngOnInit / fetchData', () => {

@@ -1,4 +1,5 @@
 import {
+  ChangeDetectorRef,
   Component,
   effect,
   HostListener,
@@ -189,7 +190,8 @@ export class ListRecordsComponent implements OnInit {
     private settingConfigService: SettingConfigService,
     private generalDqaService: GeneralDqaService,
     private dqaThresholdService: DqaThresholdService,
-    private route: ActivatedRoute
+    private route: ActivatedRoute,
+    private cdr: ChangeDetectorRef
   ) {
     this.filterService = inject(FilterService);
     this.setupEffect();
@@ -364,9 +366,11 @@ export class ListRecordsComponent implements OnInit {
         },
         error: () => {
           this.error = 'Failed to fetch grouped records';
+          this.cdr.detectChanges();
         },
         complete: () => {
           this.isLoadingGrouped = false;
+          this.cdr.detectChanges();
         },
       });
   }
@@ -390,9 +394,11 @@ export class ListRecordsComponent implements OnInit {
         },
         error: () => {
           this.error = 'Failed to fetch map points';
+          this.cdr.detectChanges();
         },
         complete: () => {
           this.isLoadingMap = false;
+          this.cdr.detectChanges();
         },
       });
   }
@@ -595,9 +601,17 @@ export class ListRecordsComponent implements OnInit {
         error: (error) => {
           console.log('Error: ', error);
           this.error = 'Failed to fetch records';
+          this.cdr.detectChanges();
         },
         complete: () => {
           this.isLoading = false;
+          // Settle this immediately - loadRecords() is driven by an effect()
+          // reacting to FilterService's signal, which Angular runs outside
+          // the Angular zone by design, so a response arriving on that path
+          // can otherwise update isLoading/data without ever triggering the
+          // automatic change detection that would swap the spinner for the
+          // table.
+          this.cdr.detectChanges();
         }
       });
   }
