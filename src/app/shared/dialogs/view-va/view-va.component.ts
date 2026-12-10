@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, Inject, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { AfterViewInit, ChangeDetectorRef, Component, Inject, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { VaRecordsService } from '../../../modules/pcva/services/va-records/va-records.service';
 import { debounceTime, distinctUntilChanged, firstValueFrom, Subject, takeUntil } from 'rxjs';
@@ -86,7 +86,8 @@ export class ViewVaComponent implements OnInit, AfterViewInit, OnDestroy {
     private vaRecordsService: VaRecordsService,
     private vaDictionaryService: VaDictionaryService,
     private settingConfigService: SettingConfigService,
-    private listRecordsService: ListRecordsService
+    private listRecordsService: ListRecordsService,
+    private cdr: ChangeDetectorRef
   ) {
     // Callers disagree about what they hand over: the VA Records table passes
     // the whole row, while the PCVA tables pass just the id string. Accept
@@ -152,6 +153,7 @@ export class ViewVaComponent implements OnInit, AfterViewInit, OnDestroy {
     if (!this.vaId) {
       this.loadError = 'This VA record could not be identified, so nothing was loaded.';
       this.loading = false;
+      this.cdr.detectChanges();
       return;
     }
 
@@ -183,6 +185,13 @@ export class ViewVaComponent implements OnInit, AfterViewInit, OnDestroy {
       this.loadError = 'This VA record could not be loaded. Please try again.';
     } finally {
       this.loading = false;
+      // Settle this immediately - this dialog's data finishes loading via a
+      // chain of several `await`s, each one a Promise microtask boundary,
+      // so whatever zone tick happens to notice it can lag well behind the
+      // response actually arriving. Without this the spinner stays stuck on
+      // loading's old value, sometimes long enough that even a later click
+      // lands before the deferred tick ever catches up.
+      this.cdr.detectChanges();
     }
   }
 
@@ -220,10 +229,12 @@ export class ViewVaComponent implements OnInit, AfterViewInit, OnDestroy {
         next: (response: any) => {
           this.codData = response?.data ?? null;
           this.codLoading = false;
+          this.cdr.detectChanges();
         },
         error: () => {
           this.codError = 'Cause of Death could not be loaded.';
           this.codLoading = false;
+          this.cdr.detectChanges();
         },
       });
   }
