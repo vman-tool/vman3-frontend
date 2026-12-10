@@ -281,6 +281,11 @@ export class CodeVaComponent implements OnInit, AfterViewInit, OnDestroy {
     this.displayFields = needle
       ? this.fields.filter(field => field.searchKey.includes(needle))
       : this.fields;
+    // Settle this immediately - the debounced searchSubject (setupSearch)
+    // updates this well after the keystroke that triggered it, and without
+    // this the filtered list stays stuck on its old value until some
+    // unrelated click forces a render (same fix as view-va.component.ts).
+    this.cdr.detectChanges();
   }
 
   // ------------------------------------------------------------------ save
