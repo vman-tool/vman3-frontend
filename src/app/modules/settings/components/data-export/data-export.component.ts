@@ -1,5 +1,5 @@
 import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
-import { lastValueFrom } from 'rxjs';
+import { forkJoin } from 'rxjs';
 import { DatePipe } from '@angular/common';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { DataSyncService } from '../../services/data_sync.service';
@@ -73,56 +73,71 @@ export class DataExportComponent implements OnInit {
     });
   }
 
-  private async initLocationAccess(): Promise<void> {
-    try {
-      const data = await lastValueFrom(this.settingConfigService.getSettingsConfig(true));
-      this.fieldMappingData = data?.field_mapping;
-      this.systemConfigData = data?.system_configs;
-      this.updateDateTypeOptions();
+  // forkJoin + a single subscribe (rather than sequential `await
+  // lastValueFrom(...)` calls) matters here: each of these can resolve
+  // synchronously on a cache hit, but `await` always defers through a
+  // Promise microtask even for an already-resolved value - landing in the
+  // gap between Angular's initial check and its dev-mode verification pass
+  // and throwing NG0100 (same root cause fixed on va-filters.component.ts,
+  // which this mirrors). forkJoin of all-synchronous sources also emits
+  // synchronously, so this settles everything atomically on a cache hit.
+  private initLocationAccess(): void {
+    const current_user = JSON.parse(localStorage.getItem('current_user') || '{}');
 
-      const allLevels: LocationLevel[] = [
-        { label: this.systemConfigData?.admin_level1 || '', value: this.fieldMappingData?.location_level1 || '', level: 1 },
-        { label: this.systemConfigData?.admin_level2 || '', value: this.fieldMappingData?.location_level2 || '', level: 2 },
-        { label: this.systemConfigData?.admin_level3 || '', value: this.fieldMappingData?.location_level3 || '', level: 3 },
-        { label: this.systemConfigData?.admin_level4 || '', value: this.fieldMappingData?.location_level4 || '', level: 4 },
-      ];
+    forkJoin({
+      settingsConfig: this.settingConfigService.getSettingsConfig(true),
+      userRoles: this.usersService.getUserRoles(current_user?.uuid),
+    }).subscribe({
+      next: ({ settingsConfig, userRoles }) => {
+        this.fieldMappingData = settingsConfig?.field_mapping;
+        this.systemConfigData = settingsConfig?.system_configs;
+        this.updateDateTypeOptions();
 
-      const current_user = JSON.parse(localStorage.getItem('current_user') || '{}');
-      const user_roles_data: any = await lastValueFrom(this.usersService.getUserRoles(current_user?.uuid));
-      const access_limit = user_roles_data?.data?.access_limit;
+        const allLevels: LocationLevel[] = [
+          { label: this.systemConfigData?.admin_level1 || '', value: this.fieldMappingData?.location_level1 || '', level: 1 },
+          { label: this.systemConfigData?.admin_level2 || '', value: this.fieldMappingData?.location_level2 || '', level: 2 },
+          { label: this.systemConfigData?.admin_level3 || '', value: this.fieldMappingData?.location_level3 || '', level: 3 },
+          { label: this.systemConfigData?.admin_level4 || '', value: this.fieldMappingData?.location_level4 || '', level: 4 },
+        ];
 
-      const legacyField: string = access_limit?.field ?? '';
-      this.creatorBoundary = (access_limit?.limit_by || [])
-        .map((item: any) => {
-          const field = item?.field || legacyField;
-          const levelDef = allLevels.find(l => l.value === field);
-          return field && item?.value != null ? {
-            field,
-            field_label: levelDef?.label || field,
-            label: item?.label || item?.value,
-            value: item?.value,
-          } : null;
-        })
-        .filter((item: any): item is LocationSelection => !!item);
+        const access_limit = (userRoles as any)?.data?.access_limit;
 
-      const boundaryLevels = this.creatorBoundary
-        .map(b => allLevels.find(l => l.value === b.field)?.level ?? 0)
-        .filter((l: number) => l > 0);
-      const boundaryLevel = boundaryLevels.length ? Math.min(...boundaryLevels) : 0;
+        const legacyField: string = access_limit?.field ?? '';
+        this.creatorBoundary = (access_limit?.limit_by || [])
+          .map((item: any) => {
+            const field = item?.field || legacyField;
+            const levelDef = allLevels.find(l => l.value === field);
+            return field && item?.value != null ? {
+              field,
+              field_label: levelDef?.label || field,
+              label: item?.label || item?.value,
+              value: item?.value,
+            } : null;
+          })
+          .filter((item: any): item is LocationSelection => !!item);
 
-      this.locationTypes = allLevels
-        .filter(l => l.label && l.value)
-        .filter(l => boundaryLevel === 0 || l.level >= boundaryLevel);
+        const boundaryLevels = this.creatorBoundary
+          .map(b => allLevels.find(l => l.value === b.field)?.level ?? 0)
+          .filter((l: number) => l > 0);
+        const boundaryLevel = boundaryLevels.length ? Math.min(...boundaryLevels) : 0;
 
-      // Pre-select the user's own organization unit, per the requirement
-      // that the export defaults to their own scope rather than opening on
-      // an unfiltered "everything".
-      if (this.creatorBoundary.length) {
-        this.selectedLocations = this.creatorBoundary;
-      }
-    } finally {
-      this.isLoadingLocationAccess = false;
-    }
+        this.locationTypes = allLevels
+          .filter(l => l.label && l.value)
+          .filter(l => boundaryLevel === 0 || l.level >= boundaryLevel);
+
+        // Pre-select the user's own organization unit, per the requirement
+        // that the export defaults to their own scope rather than opening on
+        // an unfiltered "everything".
+        if (this.creatorBoundary.length) {
+          this.selectedLocations = this.creatorBoundary;
+        }
+
+        this.isLoadingLocationAccess = false;
+      },
+      error: () => {
+        this.isLoadingLocationAccess = false;
+      },
+    });
   }
 
   onLocationSelectionChange(selection: LocationSelection[]): void {
