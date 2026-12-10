@@ -1,7 +1,7 @@
 import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
 import { AuthService } from '../../services/authentication/auth.service';
 import { Router } from '@angular/router';
-import { lastValueFrom, map } from 'rxjs';
+import { forkJoin, lastValueFrom, map } from 'rxjs';
 import { VaRecordsService } from 'app/modules/pcva/services/va-records/va-records.service';
 import * as privileges from 'app/shared/constants/privileges.constants';
 import { GenericIndexedDbService } from 'app/shared/services/indexedDB/generic-indexed-db.service';
@@ -29,11 +29,54 @@ export class SidebarComponent {
   ) {
   }
 
-  async hasAccess(privileges: string[]){
-    return await lastValueFrom(this.authService.hasPrivilege(privileges))
+  hasAccess(privileges: string[]){
+    return this.authService.hasPrivilege(privileges)
   }
-  
+
   async ngOnInit(): Promise<void> {
+    // forkJoin + a single subscribe (rather than sequential `await
+    // this.hasAccess(...)` calls scattered through the menuItems literal
+    // below) matters here: hasPrivilege() resolves synchronously on a
+    // cached-privileges hit, but `await` always defers through a Promise
+    // microtask even for an already-resolved value - landing in the gap
+    // between Angular's initial check and its dev-mode verification pass,
+    // and throwing NG0100 (seen as "Previous value: 'undefined'. Current
+    // value: '[...menuItems...]'" on this exact component). forkJoin of
+    // all-synchronous sources also emits synchronously, so this sets
+    // menuItems atomically and, on a cache hit, within ngOnInit itself
+    // before the first check.
+    forkJoin({
+      pcvaModuleAccess: this.hasAccess([privileges.PCVA_MODULE_ACCESS]),
+      pcvaViewConcordantVa: this.hasAccess([privileges.PCVA_VIEW_CONCORDANT_VA]),
+      settingsModuleView: this.hasAccess([privileges.SETTINGS_MODULE_VIEW]),
+      settingsConfigsView: this.hasAccess([privileges.SETTINGS_CONFIGS_VIEW]),
+      odkModuleView: this.hasAccess([privileges.ODK_MODULE_VIEW]),
+      settingsDataExport: this.hasAccess([privileges.SETTINGS_DATA_EXPORT]),
+      usersModuleView: this.hasAccess([privileges.USERS_MODULE_VIEW]),
+      pcvaConfiguration: this.hasAccess([]),
+    }).subscribe(access => {
+      this.buildMenuItems(access);
+    });
+
+    // Independent of menuItems - doesn't drive any template binding, so
+    // awaiting it here doesn't risk the NG0100 pattern the forkJoin above
+    // guards against. ngOnInit can safely stay async: the only part that
+    // needed to resolve synchronously (menuItems) now lives entirely in
+    // buildMenuItems(), called from the forkJoin's subscribe callback,
+    // not from ngOnInit's own body.
+    await this.syncVaQuestionsCache();
+  }
+
+  private buildMenuItems(access: {
+    pcvaModuleAccess: boolean;
+    pcvaViewConcordantVa: boolean;
+    settingsModuleView: boolean;
+    settingsConfigsView: boolean;
+    odkModuleView: boolean;
+    settingsDataExport: boolean;
+    usersModuleView: boolean;
+    pcvaConfiguration: boolean;
+  }): void {
     this.menuItems = [
       {
         displayText: 'Dashboard',
@@ -92,7 +135,7 @@ export class SidebarComponent {
         displayText: 'PCVA',
         icon_asset: '../../../../assets/icons/pcva.svg',
         route: '/pcva',
-        hasAccess: await this.hasAccess([privileges.PCVA_MODULE_ACCESS]),
+        hasAccess: access.pcvaModuleAccess,
         subMenuItems: [
           {
             displayText: 'Coders',
@@ -131,7 +174,7 @@ export class SidebarComponent {
             icon: 'ph-handshake',
             icon_asset: '',
             route: '/concordant-va',
-            hasAccess: await this.hasAccess([privileges.PCVA_VIEW_CONCORDANT_VA]),
+            hasAccess: access.pcvaViewConcordantVa,
           },
           {
             displayText: 'Data Export',
@@ -152,42 +195,42 @@ export class SidebarComponent {
         displayText: 'Settings',
         icon_asset: '../../../../assets/icons/settings.svg',
         route: '/settings',
-        hasAccess: await this.hasAccess([privileges.SETTINGS_MODULE_VIEW]),
+        hasAccess: access.settingsModuleView,
         subMenuItems: [
           {
             displayText: 'Configurations',
             icon: 'flaticon-setting', // Replace with the actual Flaticon class for a gear/settings icon
             icon_asset: '',
             route: '/configurations',
-            hasAccess: await this.hasAccess([privileges.SETTINGS_CONFIGS_VIEW]),
+            hasAccess: access.settingsConfigsView,
           },
           {
             displayText: 'Synchronization',
             icon: 'flaticon-target', // Replace with the actual Flaticon class for a sync/refresh icon
             icon_asset: '',
             route: '/sync',
-            hasAccess: await this.hasAccess([privileges.ODK_MODULE_VIEW]),
+            hasAccess: access.odkModuleView,
           },
           {
             displayText: 'Data Export',
             icon: 'ph ph-file-arrow-down',
             icon_asset: '',
             route: '/data-export',
-            hasAccess: await this.hasAccess([privileges.SETTINGS_DATA_EXPORT])
+            hasAccess: access.settingsDataExport
           },
           {
             displayText: 'Users',
             icon: 'flaticon-people', // Replace with the actual Flaticon class for a sync/refresh icon
             icon_asset: '',
             route: '/users',
-            hasAccess: await this.hasAccess([privileges.USERS_MODULE_VIEW])
+            hasAccess: access.usersModuleView
           },
           {
             displayText: 'PCVA Configuration',
             icon: 'ph ph-first-aid-kit', // Replace with the actual Flaticon class for a sync/refresh icon
             icon_asset: '',
             route: '/pcva-configuration',
-            hasAccess: await this.hasAccess([])
+            hasAccess: access.pcvaConfiguration
           },
         ],
       },
@@ -196,7 +239,7 @@ export class SidebarComponent {
     for(var i = 0; i < this.menuItems.length; i++){
       if(this.router!.url.includes(this.menuItems[i]?.route)){
         this.selectedItem = i;
-        
+
         if(this.menuItems[i].subMenuItems?.length){
           for(var j = 1; j < this.menuItems[i]?.subMenuItems?.length; j++){
             if(this.router!.url.includes(this.menuItems[i].subMenuItems[j]?.route)){
@@ -210,15 +253,20 @@ export class SidebarComponent {
         }
       }
     }
+  }
 
-    // Always refresh from the backend here, rather than only when the local
-    // store is empty - this runs once per app load (sidebar is instantiated
-    // once, outside the router-outlet), so it's cheap, but it's also the one
-    // reliable point where a browser that already has a cached (and
-    // possibly outdated) question list picks up fields the backend has
-    // since started reporting - e.g. data-driven fields like isadult/
-    // ischild/instanceid that a stale cache would otherwise hide from
-    // Field Mapping's search forever, since it only reads this local store.
+  // Always refresh from the backend here, rather than only when the local
+  // store is empty - this runs once per app load (sidebar is instantiated
+  // once, outside the router-outlet), so it's cheap, but it's also the one
+  // reliable point where a browser that already has a cached (and
+  // possibly outdated) question list picks up fields the backend has
+  // since started reporting - e.g. data-driven fields like isadult/
+  // ischild/instanceid that a stale cache would otherwise hide from
+  // Field Mapping's search forever, since it only reads this local store.
+  //
+  // Independent of menuItems/template bindings, so it's fine for this to
+  // stay a fire-and-forget async method called from ngOnInit.
+  private async syncVaQuestionsCache(): Promise<void> {
     await lastValueFrom(this.vaRecordsService.getQuestions().pipe(
       map(async (response: any) => {
         if(response?.data){
