@@ -1,5 +1,5 @@
 import { HttpErrorResponse, HttpEvent, HttpHandler, HttpInterceptor, HttpRequest } from "@angular/common/http";
-import { Injectable } from "@angular/core";
+import { Injectable, NgZone } from "@angular/core";
 import { BehaviorSubject, catchError, filter, map, Observable, switchMap, take, throwError } from "rxjs";
 import { AuthService } from "../services/authentication/auth.service";
 import { ErrorEmitters } from "../emitters/error.emitters";
@@ -13,21 +13,49 @@ export class AuthInterceptor implements HttpInterceptor {
 
   constructor(
     private authService: AuthService,
+    private ngZone: NgZone,
   ) { }
 
   intercept(request: HttpRequest<any>, next: HttpHandler): Observable<HttpEvent<any>> {
-    return next.handle(this.addAuthToken(request)).pipe(
-      catchError((error: HttpErrorResponse) => {
-        if (error.status === 401 && !request.url.includes('auth/refresh')) {
-          return this.handle401Error(request, next);
-        }
-        return throwError(() => error);
-      }),
-      map((response: any) => {
-        ErrorEmitters.successEmitter.emit();
-        return response;
-      })
+    // Every HTTP call in the app passes through here, so this is the one
+    // place to guard against a request that was *initiated* outside
+    // Angular's zone (e.g. from inside a signal effect() - Angular runs
+    // those via ngZone.runOutsideAngular() by design) completing outside
+    // the zone too. zone.js restores whatever zone was current when the
+    // underlying XHR was sent, so without this, every downstream
+    // .subscribe() callback - the component code that sets isLoading/
+    // data from the response - silently runs outside Angular's zone: the
+    // state updates, but NgZone never sees an unstable->stable
+    // transition, so no tick() ever fires and the view (spinner/table)
+    // never re-renders until some unrelated zone-patched event (a click)
+    // forces one. Wrapping every emission in ngZone.run() guarantees
+    // automatic change detection fires regardless of where the request
+    // was kicked off from.
+    return this.runInZone(
+      next.handle(this.addAuthToken(request)).pipe(
+        catchError((error: HttpErrorResponse) => {
+          if (error.status === 401 && !request.url.includes('auth/refresh')) {
+            return this.handle401Error(request, next);
+          }
+          return throwError(() => error);
+        }),
+        map((response: any) => {
+          ErrorEmitters.successEmitter.emit();
+          return response;
+        })
+      )
     );
+  }
+
+  private runInZone<T>(source: Observable<T>): Observable<T> {
+    return new Observable<T>((subscriber) => {
+      const subscription = source.subscribe({
+        next: (value) => this.ngZone.run(() => subscriber.next(value)),
+        error: (err) => this.ngZone.run(() => subscriber.error(err)),
+        complete: () => this.ngZone.run(() => subscriber.complete()),
+      });
+      return () => subscription.unsubscribe();
+    });
   }
 
   private addAuthToken(request: HttpRequest<any>): HttpRequest<any> {

@@ -1,5 +1,5 @@
 import { TriggersService } from './../../../../core/services/triggers/triggers.service';
-import { Component, HostListener, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { ChangeDetectorRef, Component, HostListener, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { ConfirmationDialogComponent } from '../../../../shared/dialogs/confirm/confirmation-dialog.component';
 import { CcvaService } from '../../services/ccva.service';
@@ -49,7 +49,8 @@ export class ListCcvaComponent implements OnInit {
     private dialog: MatDialog,
     private snackBar: MatSnackBar,
     private router: Router,
-    private triggersService: TriggersService
+    private triggersService: TriggersService,
+    private cdr: ChangeDetectorRef
   ) { }
 
   ngOnInit(): void {
@@ -83,10 +84,16 @@ export class ListCcvaComponent implements OnInit {
           this.pageNumber = 1;
         }
         this.isLoading = false; // Stop loading spinner
+        // Settle this immediately rather than waiting for whatever zone
+        // tick happens to pick it up - otherwise the table/spinner stays
+        // stuck on isLoading's old value until some unrelated click forces
+        // a render.
+        this.cdr.detectChanges();
       },
       (error) => {
         console.error('Error fetching CCVA results:', error);
         this.isLoading = false; // Stop loading spinner in case of error
+        this.cdr.detectChanges();
         this.snackBar.open('Error fetching CCVA results:', 'Close', {
           horizontalPosition: 'end',
           verticalPosition: 'top',
