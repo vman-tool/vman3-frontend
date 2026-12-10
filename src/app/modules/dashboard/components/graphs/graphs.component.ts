@@ -732,7 +732,17 @@ export class GraphsComponent implements OnInit {
 
   async loadMore() {
     this.ccvaService.get_ccva_Results().subscribe({
-      next: (data: any) => { this.isLoading = false; this.graphData = data.data; },
+      next: (data: any) => {
+        this.isLoading = false;
+        this.graphData = data.data;
+        // Without this, graphData (passed as @Input to app-ccva-dashboard-graphs)
+        // settles on whatever later zone tick happens to pick it up, which can
+        // land between that tick's check pass and its dev-mode checkNoChanges
+        // verification - NG0100 on _GraphsComponent. Forcing the check through
+        // immediately, same as loadStatistics()/loadMonthlySubmissionsChart()
+        // above, settles it before any such tick runs.
+        this.cdr.detectChanges();
+      },
       error: () => { this.isLoading = false; },
     });
   }
