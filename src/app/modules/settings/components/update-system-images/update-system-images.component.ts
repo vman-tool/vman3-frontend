@@ -1,4 +1,4 @@
-import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { SystemImages } from '../../interface';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { ConfigService } from 'app/app.service';
@@ -62,6 +62,7 @@ export class UpdateSystemImagesComponent implements OnInit {
     private snackBar: MatSnackBar,
     private configService: ConfigService,
     private settingConfigService: SettingConfigService,
+    private cdr: ChangeDetectorRef,
   ){}
 
 
@@ -91,9 +92,11 @@ export class UpdateSystemImagesComponent implements OnInit {
             this.canReset = ((this.systemImages?.favicon !== null && this.systemImages?.favicon) || (this.systemImages?.logo !== null && this.systemImages?.logo) || (this.systemImages?.home_image !== null && this.systemImages?.home_image)) as boolean;
           }
           this.updateSystemImages()
+          this.cdr.detectChanges();
         },
         error: (error) => {
           this.notificationMessage("Failed to load system images")
+          this.cdr.detectChanges();
         }
       }
     )

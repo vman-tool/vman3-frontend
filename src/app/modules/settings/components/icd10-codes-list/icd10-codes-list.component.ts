@@ -2,7 +2,7 @@ import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { PcvaSettingsService } from '../../services/pcva-settings.service';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { catchError, lastValueFrom, map, Observable, tap } from 'rxjs';
+import { catchError, map, Observable, tap } from 'rxjs';
 import { AddIcd10CodesComponent } from '../../dialogs/add-icd10-codes/add-icd10-codes.component';
 import { AuthService } from 'app/core/services/authentication/auth.service';
 import * as privileges  from 'app/shared/constants/privileges.constants';
@@ -53,10 +53,15 @@ export class Icd10CodesListComponent {
     this.runPrivilegesCheck();
   }
   
-  async runPrivilegesCheck() {
-    this.canAddCodes = await lastValueFrom(this.authService.hasPrivilege([privileges.PCVA_CREATE_ICD10_CODES]));
-    this.canUpdateCodes = await lastValueFrom(this.authService.hasPrivilege([privileges.PCVA_UPDATE_ICD10_CODES]));
-    this.canDeleteCodes = await lastValueFrom(this.authService.hasPrivilege([privileges.PCVA_DELETE_ICD10_CODES]));
+  // Subscribing directly (rather than `await lastValueFrom(...)`) matters here:
+  // hasPrivilege() resolves synchronously on a cached-privileges hit, but
+  // `await` always defers through a Promise microtask even for an
+  // already-resolved value - landing in the gap between Angular's initial
+  // check and its dev-mode verification pass, and throwing NG0100.
+  runPrivilegesCheck() {
+    this.authService.hasPrivilege([privileges.PCVA_CREATE_ICD10_CODES]).subscribe(v => this.canAddCodes = v);
+    this.authService.hasPrivilege([privileges.PCVA_UPDATE_ICD10_CODES]).subscribe(v => this.canUpdateCodes = v);
+    this.authService.hasPrivilege([privileges.PCVA_DELETE_ICD10_CODES]).subscribe(v => this.canDeleteCodes = v);
   }
 
   loadICD10Codes(){

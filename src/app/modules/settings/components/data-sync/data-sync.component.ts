@@ -1,5 +1,6 @@
 import { DataSyncService, ActiveSyncStatus } from './../../services/data_sync.service';
 import {
+  ChangeDetectorRef,
   Component,
   ElementRef,
   OnDestroy,
@@ -7,7 +8,7 @@ import {
   ViewChild,
   ChangeDetectionStrategy
 } from '@angular/core';
-import { lastValueFrom, map, Subscription } from 'rxjs';
+import { forkJoin, lastValueFrom, map, Subscription } from 'rxjs';
 import { DatePipe } from '@angular/common';
 import { WebSockettService } from '../../services/web-socket.service';
 import { ConfigService } from '../../../../app.service';
@@ -161,11 +162,35 @@ export class DataSyncComponent implements OnInit, OnDestroy {
     private settingConfigService: SettingConfigService,
     private datePipe: DatePipe,
     private generalDqaService: GeneralDqaService,
+    private cdr: ChangeDetectorRef,
   ) { }
 
   async ngOnInit(): Promise<void> {
     console.log('DataSyncComponent ngOnInit started');
     this.elapsedTime = null;
+
+    // Kicked off first, before the `await` below: forkJoin + a single
+    // subscribe (rather than sequential `await this.hasAccess(...)`) matters
+    // here, and matters even more that it runs before anything else awaits -
+    // hasPrivilege() resolves synchronously on a cached-privileges hit, but
+    // `await` always defers through a Promise microtask even for an
+    // already-resolved value. If this ran *after* the
+    // loadPreviousProgressFromLocalStorage() await below, ngOnInit would
+    // already be running as a deferred continuation by the time it started,
+    // losing the chance to resolve within Angular's original synchronous
+    // check. Done this way, a cache hit sets dataSyncAccess synchronously
+    // within ngOnInit itself, before the first check, avoiding NG0100.
+    forkJoin({
+      canSyncODKData: this.hasAccess([privileges.ODK_DATA_SYNC]),
+      // Deleting data is gated harder than syncing it: the backend requires
+      // both privileges, so the button is hidden unless the user has both.
+      canResetData: this.hasAccess([
+        privileges.ODK_DATA_SYNC,
+        privileges.SETTINGS_CREATE_SYSTEM_CONFIGS,
+      ]),
+    }).subscribe(result => {
+      this.dataSyncAccess = result;
+    })
 
     await this.loadPreviousProgressFromLocalStorage();
     // Connect to the channel for the task that was running (if any), or skip
@@ -173,21 +198,6 @@ export class DataSyncComponent implements OnInit, OnDestroy {
     if (this.currentTaskId) {
       this.connectWebSocket(this.currentTaskId);
     }
-
-    // Load permissions
-    // Load permissions
-    this.dataSyncAccess = {
-      canSyncODKData: await this.hasAccess([privileges.ODK_DATA_SYNC]),
-      // Deleting data is gated harder than syncing it: the backend requires
-      // both privileges, so the button is hidden unless the user has both.
-      canResetData: await this.hasAccess([
-        privileges.ODK_DATA_SYNC,
-        privileges.SETTINGS_CREATE_SYSTEM_CONFIGS,
-      ]),
-      // canSyncODKQuestions: await this.hasAccess([
-      //   privileges.ODK_QUESTIONS_SYNC,
-      // ]),
-    };
 
     // Load the initially selected tab (data-synchronization by default)
     this.onTabSelected(this.selectedTab);
@@ -286,6 +296,11 @@ export class DataSyncComponent implements OnInit, OnDestroy {
           console.log('No sync status data in response, using default');
           // this.initializeDefaultSyncStatus();
         }
+        // Settle this immediately rather than waiting for whatever zone
+        // tick happens to pick it up - otherwise the spinner stays stuck on
+        // isLoadingSyncStatus's old value until some unrelated click forces
+        // a render.
+        this.cdr.detectChanges();
       },
       error: (error) => {
         this.isLoadingSyncStatus = false;
@@ -294,6 +309,7 @@ export class DataSyncComponent implements OnInit, OnDestroy {
         this.isDataSyncTabLoading = false; // Complete data sync tab loading even on error
         console.error('Error loading sync status from API:', error);
         // this.initializeDefaultSyncStatus();
+        this.cdr.detectChanges();
       }
     });
   }
@@ -910,8 +926,8 @@ export class DataSyncComponent implements OnInit, OnDestroy {
     return `${h - 12}:00 PM`;
   }
 
-  async hasAccess(privileges: string[]) {
-    return await lastValueFrom(this.authService.hasPrivilege(privileges));
+  hasAccess(privileges: string[]) {
+    return this.authService.hasPrivilege(privileges);
   }
   // formsubmission_status method removed - data now comes from loadSyncStatusFromSettings()
 
@@ -1330,10 +1346,12 @@ export class DataSyncComponent implements OnInit, OnDestroy {
       next: (response: any) => {
         this.syncHistory = response?.data ?? [];
         this.isLoadingHistory = false;
+        this.cdr.detectChanges();
       },
       error: () => {
         this.syncHistory = [];
         this.isLoadingHistory = false;
+        this.cdr.detectChanges();
       },
     });
   }

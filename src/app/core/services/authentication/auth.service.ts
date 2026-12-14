@@ -59,6 +59,22 @@ export class AuthService {
     )
   }
 
+  forgotPassword(email: string): Observable<any>{
+    return this.http!.post(`${this.configService.API_URL}/auth/forgot-password`, { email }).pipe(
+      catchError((error: any) => {
+        return throwError(() => error);
+      })
+    )
+  }
+
+  resetPassword(token: string, email: string, password: string): Observable<any>{
+    return this.http!.put(`${this.configService.API_URL}/auth/reset-password`, { token, email, password }).pipe(
+      catchError((error: any) => {
+        return throwError(() => error);
+      })
+    )
+  }
+
   update_account(accountData: any){
     const formData = new FormData()
     Object.keys(accountData).forEach((key: string) => {

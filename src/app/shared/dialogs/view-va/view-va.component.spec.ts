@@ -33,16 +33,18 @@ describe('ViewVaComponent', () => {
 describe('ViewVaComponent - Cause of Death (unit)', () => {
   function makeComponent(getCauseOfDeath: jest.Mock = jest.fn(), dialogData: any = { va: 'va-1' }) {
     const listRecordsService = { getCauseOfDeath } as any;
+    const cdr = { detectChanges: jest.fn() } as any;
     const component = new ViewVaComponent(
       {} as any,
       dialogData,
       {} as any,
       {} as any,
       {} as any,
-      listRecordsService
+      listRecordsService,
+      cdr
     );
     component.vaId = 'va-1';
-    return { component, listRecordsService };
+    return { component, listRecordsService, cdr };
   }
 
   it('does not call the service when both CoD options are disabled', () => {

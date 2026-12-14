@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { of } from 'rxjs';
+import { lastValueFrom, of } from 'rxjs';
 
 import { SidebarComponent } from './sidebar.component';
 import { provideHttpClient } from '@angular/common/http';
@@ -147,11 +147,15 @@ describe('SidebarComponent (unit)', () => {
   });
 
   describe('hasAccess', () => {
-    it('forwards the privilege list to AuthService and returns its result', async () => {
+    it('forwards the privilege list to AuthService and returns its Observable result', async () => {
       const { instance, authService } = makeComponent();
       authService.hasPrivilege.mockReturnValue(of(false));
 
-      const result = await instance.hasAccess(['users:view']);
+      // hasAccess() returns the Observable directly (not a Promise) so that
+      // ngOnInit can combine several of these via forkJoin and resolve them
+      // all synchronously on a cached-privileges hit, rather than each
+      // going through a microtask-deferring await - see ngOnInit's comment.
+      const result = await lastValueFrom(instance.hasAccess(['users:view']));
 
       expect(authService.hasPrivilege).toHaveBeenCalledWith(['users:view']);
       expect(result).toBe(false);

@@ -6,7 +6,7 @@ import { DatePipe } from '@angular/common';
 import { SharedModule } from '../../../shared.module';
 import { CustomDropdownComponent } from '../../../components/custom-dropdown/custom-dropdown.component';
 import { UsersService } from 'app/modules/settings/services/users.service';
-import { lastValueFrom } from 'rxjs';
+import { forkJoin } from 'rxjs';
 import { FieldMapping, settingsConfigData, SystemConfig } from 'app/modules/settings/interface';
 import { SettingConfigService } from 'app/modules/settings/services/settings_configs.service';
 import { ListRecordsService } from 'app/modules/records/services/list-records/list-records.service';
@@ -88,17 +88,6 @@ export class VaFiltersComponent implements OnInit {
     this.initLocationAccess();
   }
 
-  async loadSystemConfigurations() {
-    const data = await lastValueFrom(
-      this.settingConfigService.getSettingsConfig()
-    );
-    if (data) {
-      this.systemConfigData = data.system_configs;
-      this.fieldMappingData = data.field_mapping;
-      this.computeDateTypeOptions();
-    }
-  }
-
   dateTypeOptions: { value: string; label: string }[] = [
     { value: 'submission_date', label: 'Submission Date' },
     { value: 'interview_date', label: 'Interview Date' },
@@ -134,54 +123,72 @@ export class VaFiltersComponent implements OnInit {
   // a level-2-restricted user seeing every location in the tree. The tree
   // component now owns its own (correctly scoped) fetching, so this just
   // needs to establish the boundary, not the values within it.
-  async initLocationAccess() {
-    await this.loadSystemConfigurations();
+  // forkJoin + a single subscribe (rather than sequential `await
+  // lastValueFrom(...)` calls) matters here: each of these can resolve
+  // synchronously on a cache hit, but `await` always defers through a
+  // Promise microtask even for an already-resolved value - landing in the
+  // gap between Angular's initial check and its dev-mode verification pass,
+  // and throwing NG0100 on this exact component (isLoading flipping
+  // false->true after the check that already rendered the loading state).
+  // forkJoin of all-synchronous sources also emits synchronously, so this
+  // sets everything atomically, within ngOnInit itself on a cache hit.
+  initLocationAccess(): void {
     this.current_user = JSON.parse(localStorage.getItem("current_user") || "{}");
 
-    const allLevels: LocationLevel[] = [
-      { label: this.systemConfigData?.admin_level1 || '', value: this.fieldMappingData?.location_level1 || '', level: 1 },
-      { label: this.systemConfigData?.admin_level2 || '', value: this.fieldMappingData?.location_level2 || '', level: 2 },
-      { label: this.systemConfigData?.admin_level3 || '', value: this.fieldMappingData?.location_level3 || '', level: 3 },
-      { label: this.systemConfigData?.admin_level4 || '', value: this.fieldMappingData?.location_level4 || '', level: 4 },
-    ];
+    forkJoin({
+      settingsConfig: this.settingConfigService.getSettingsConfig(),
+      userRoles: this.usersService.getUserRoles(this.current_user?.uuid),
+    }).subscribe(({ settingsConfig, userRoles }) => {
+      if (settingsConfig) {
+        this.systemConfigData = settingsConfig.system_configs;
+        this.fieldMappingData = settingsConfig.field_mapping;
+        this.computeDateTypeOptions();
+      }
 
-    const user_roles_data: any = await lastValueFrom(this.usersService.getUserRoles(this.current_user?.uuid));
-    const access_limit = user_roles_data?.data?.access_limit;
+      const allLevels: LocationLevel[] = [
+        { label: this.systemConfigData?.admin_level1 || '', value: this.fieldMappingData?.location_level1 || '', level: 1 },
+        { label: this.systemConfigData?.admin_level2 || '', value: this.fieldMappingData?.location_level2 || '', level: 2 },
+        { label: this.systemConfigData?.admin_level3 || '', value: this.fieldMappingData?.location_level3 || '', level: 3 },
+        { label: this.systemConfigData?.admin_level4 || '', value: this.fieldMappingData?.location_level4 || '', level: 4 },
+      ];
 
-    // Supports both the legacy shape (a single top-level `field` shared by
-    // all limit_by items) and the current shape (each item carries its own
-    // `field`).
-    const legacyField: string = access_limit?.field ?? '';
-    this.creatorBoundary = (access_limit?.limit_by || [])
-      .map((item: any) => {
-        const field = item?.field || legacyField;
-        const levelDef = allLevels.find(l => l.value === field);
-        return field && item?.value != null ? {
-          field,
-          field_label: levelDef?.label || field,
-          label: item?.label || item?.value,
-          value: item?.value,
-        } : null;
-      })
-      .filter((item: any): item is LocationSelection => !!item);
+      const access_limit = (userRoles as any)?.data?.access_limit;
 
-    const boundaryLevels = this.creatorBoundary
-      .map(b => allLevels.find(l => l.value === b.field)?.level ?? 0)
-      .filter((l: number) => l > 0);
-    const boundaryLevel = boundaryLevels.length ? Math.min(...boundaryLevels) : 0;
+      // Supports both the legacy shape (a single top-level `field` shared by
+      // all limit_by items) and the current shape (each item carries its own
+      // `field`).
+      const legacyField: string = access_limit?.field ?? '';
+      this.creatorBoundary = (access_limit?.limit_by || [])
+        .map((item: any) => {
+          const field = item?.field || legacyField;
+          const levelDef = allLevels.find(l => l.value === field);
+          return field && item?.value != null ? {
+            field,
+            field_label: levelDef?.label || field,
+            label: item?.label || item?.value,
+            value: item?.value,
+          } : null;
+        })
+        .filter((item: any): item is LocationSelection => !!item);
 
-    this.locationTypes = allLevels
-      .filter(l => l.label && l.value)
-      .filter(l => boundaryLevel === 0 || l.level >= boundaryLevel);
+      const boundaryLevels = this.creatorBoundary
+        .map(b => allLevels.find(l => l.value === b.field)?.level ?? 0)
+        .filter((l: number) => l > 0);
+      const boundaryLevel = boundaryLevels.length ? Math.min(...boundaryLevels) : 0;
 
-    // Pre-check the user's own place(s) as a starting point, matching the
-    // previous behavior - actual filtering still only takes effect once
-    // they click Apply, same as any other filter here.
-    if (this.creatorBoundary.length) {
-      this.selectedLocations = this.creatorBoundary;
-    }
+      this.locationTypes = allLevels
+        .filter(l => l.label && l.value)
+        .filter(l => boundaryLevel === 0 || l.level >= boundaryLevel);
 
-    this.isLoading = false;
+      // Pre-check the user's own place(s) as a starting point, matching the
+      // previous behavior - actual filtering still only takes effect once
+      // they click Apply, same as any other filter here.
+      if (this.creatorBoundary.length) {
+        this.selectedLocations = this.creatorBoundary;
+      }
+
+      this.isLoading = false;
+    });
   }
 
   applyFilters(): void {

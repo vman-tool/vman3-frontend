@@ -1,5 +1,5 @@
 import { ExpectedDeathsNode, FieldMapping, SystemConfig, SystemImages, VaSummaryCodOptions } from '../../interface';
-import { Component, HostListener, ChangeDetectionStrategy } from '@angular/core';
+import { ChangeDetectorRef, Component, HostListener, ChangeDetectionStrategy } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { MatDialog, MatDialogConfig } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -221,10 +221,12 @@ export class ConfigurationComponent {
         this.applyExpectedDeathsPeriods(data.periods ?? []);
         this.recomputeFilteredExpectedDeathsTree();
         this.expectedDeathsLoading = false;
+        this.cdr.detectChanges();
       },
       error: () => {
         this.expectedDeathsError = 'Could not load expected deaths.';
         this.expectedDeathsLoading = false;
+        this.cdr.detectChanges();
       },
     });
   }
@@ -284,10 +286,12 @@ export class ConfigurationComponent {
           this.applyExpectedDeathsPeriods(data.periods ?? this.expectedDeathsPeriods);
           this.recomputeFilteredExpectedDeathsTree();
         }
+        this.cdr.detectChanges();
       },
       error: (err: any) => {
         this.editingDeathsSaving = false;
         this.editingDeathsError = err?.error?.detail ?? err?.error?.message ?? 'Failed to save.';
+        this.cdr.detectChanges();
       },
     });
   }
@@ -336,12 +340,14 @@ export class ConfigurationComponent {
         this.applyExpectedDeathsPeriods(data?.periods ?? []);
         this.recomputeFilteredExpectedDeathsTree();
         this.snackBar.open(res?.message ?? `Deleted ${node.label}.`, 'Close', { duration: 3000 });
+        this.cdr.detectChanges();
       },
       error: (err: any) => {
         this.deletingDeathsKey = null;
         this.snackBar.open(
           err?.error?.detail ?? err?.error?.message ?? 'Failed to delete.', 'Close', { duration: 4000 }
         );
+        this.cdr.detectChanges();
       },
     });
   }
@@ -406,10 +412,12 @@ export class ConfigurationComponent {
         if (language === this.dictionaryPrimaryLanguage) row.label = text;
         this.editingSaving = false;
         this.cancelEditLabel();
+        this.cdr.detectChanges();
       },
       error: (err: any) => {
         this.editingError = err?.error?.detail ?? 'Could not save the label.';
         this.editingSaving = false;
+        this.cdr.detectChanges();
       },
     });
   }
@@ -504,6 +512,7 @@ export class ConfigurationComponent {
     private fb: FormBuilder,
     private snackBar: MatSnackBar,
     private dialog: MatDialog,
+    private cdr: ChangeDetectorRef,
   ) {
     this.odkApiConfigForm = this.fb.group({
       url: ['', [Validators.required, Validators.pattern(/^(https?:\/\/[^\s]+)$/)]],
@@ -587,33 +596,42 @@ export class ConfigurationComponent {
     this.refreshVaFieldOptions();
   }
 
-  async hasAccess(privileges: string[]) {
-    return await lastValueFrom(this.authService.hasPrivilege(privileges));
+  hasAccess(privileges: string[]) {
+    return this.authService.hasPrivilege(privileges);
   }
 
-  async ngOnInit(): Promise<void> {
+  ngOnInit(): void {
     // Only load data if not already loaded
     if (!this.dataLoaded) {
       this.loadOdkApiData();
     }
 
-    this.dataAccess = {
-      addSystemConfigs: await this.hasAccess([privileges.SETTINGS_CREATE_SYSTEM_CONFIGS]),
-      updateSystemConfigs: await this.hasAccess([privileges.SETTINGS_UPDATE_SYSTEM_CONFIGS]),
-      viewSystemConfigs: await this.hasAccess([privileges.SETTINGS_VIEW_SYSTEM_CONFIGS]),
-      addODKSettings: await this.hasAccess([privileges.SETTINGS_CREATE_ODK_DETAILS]),
-      updateODKSettings: await this.hasAccess([privileges.SETTINGS_UPDATE_ODK_DETAILS]),
-      viewODKSettings: await this.hasAccess([privileges.SETTINGS_VIEW_ODK_DETAILS]),
-      addFieldMapping: await this.hasAccess([privileges.SETTINGS_CREATE_FIELD_MAPPING]),
-      updateFieldMapping: await this.hasAccess([privileges.SETTINGS_UPDATE_FIELD_MAPPING]),
-      viewFieldMapping: await this.hasAccess([privileges.SETTINGS_VIEW_FIELD_MAPPING]),
-      addSummaryFields: await this.hasAccess([privileges.SETTINGS_CREATE_VA_SUMMARY]),
-      updateSummaryFields: await this.hasAccess([privileges.SETTINGS_UPDATE_VA_SUMMARY]),
-      viewSummaryFields: await this.hasAccess([privileges.SETTINGS_VIEW_VA_SUMMARY]),
-      updateSystemImages: await this.hasAccess([privileges.SETTINGS_UPDATE_SYSTEM_IMAGES]),
-      canSyncODKQuestions: await this.hasAccess([privileges.ODK_QUESTIONS_SYNC]),
-
-    }
+    // forkJoin + a single subscribe (rather than sequential `await
+    // this.hasAccess(...)` calls) matters here: hasPrivilege() resolves
+    // synchronously on a cached-privileges hit, but `await` always defers
+    // through a Promise microtask even for an already-resolved value -
+    // landing in the gap between Angular's initial check and its dev-mode
+    // verification pass, and throwing NG0100. forkJoin of all-synchronous
+    // sources also emits synchronously, so this sets dataAccess atomically
+    // and, on a cache hit, within ngOnInit itself before the first check.
+    forkJoin({
+      addSystemConfigs: this.hasAccess([privileges.SETTINGS_CREATE_SYSTEM_CONFIGS]),
+      updateSystemConfigs: this.hasAccess([privileges.SETTINGS_UPDATE_SYSTEM_CONFIGS]),
+      viewSystemConfigs: this.hasAccess([privileges.SETTINGS_VIEW_SYSTEM_CONFIGS]),
+      addODKSettings: this.hasAccess([privileges.SETTINGS_CREATE_ODK_DETAILS]),
+      updateODKSettings: this.hasAccess([privileges.SETTINGS_UPDATE_ODK_DETAILS]),
+      viewODKSettings: this.hasAccess([privileges.SETTINGS_VIEW_ODK_DETAILS]),
+      addFieldMapping: this.hasAccess([privileges.SETTINGS_CREATE_FIELD_MAPPING]),
+      updateFieldMapping: this.hasAccess([privileges.SETTINGS_UPDATE_FIELD_MAPPING]),
+      viewFieldMapping: this.hasAccess([privileges.SETTINGS_VIEW_FIELD_MAPPING]),
+      addSummaryFields: this.hasAccess([privileges.SETTINGS_CREATE_VA_SUMMARY]),
+      updateSummaryFields: this.hasAccess([privileges.SETTINGS_UPDATE_VA_SUMMARY]),
+      viewSummaryFields: this.hasAccess([privileges.SETTINGS_VIEW_VA_SUMMARY]),
+      updateSystemImages: this.hasAccess([privileges.SETTINGS_UPDATE_SYSTEM_IMAGES]),
+      canSyncODKQuestions: this.hasAccess([privileges.ODK_QUESTIONS_SYNC]),
+    }).subscribe(result => {
+      this.dataAccess = result;
+    })
   }
 
   loadOdkApiData(): void {
@@ -657,10 +675,12 @@ export class ConfigurationComponent {
         }
         this.isLoading = false; // Stop isLoading
         this.dataLoaded = true; // Mark data as loaded
+        this.cdr.detectChanges();
       },
       error: (error) => {
         console.error('Failed to load ODK API data:', error);
         this.isLoading = false; // Stop isLoading even on error
+        this.cdr.detectChanges();
       },
     });
   }
@@ -688,6 +708,7 @@ export class ConfigurationComponent {
           duration: 3000,
         });
         this.refreshData();
+        this.cdr.detectChanges();
       },
       error: (error) => {
         this.isSavingVaSummary = false;
@@ -700,6 +721,7 @@ export class ConfigurationComponent {
           duration: 6000,
           panelClass: ['error-snackbar'],
         });
+        this.cdr.detectChanges();
       },
     });
   }
@@ -716,6 +738,7 @@ export class ConfigurationComponent {
               duration: 3000,
             });
             this.refreshData();
+            this.cdr.detectChanges();
           },
           error: (error) => {
             this.isSavingOdkConfig = false;
@@ -728,6 +751,7 @@ export class ConfigurationComponent {
               duration: 6000,
               panelClass: ['error-snackbar'],
             });
+            this.cdr.detectChanges();
           },
         });
     } else {
@@ -759,6 +783,7 @@ export class ConfigurationComponent {
               duration: 3000,
             });
             this.refreshData();
+            this.cdr.detectChanges();
           },
           error: (error) => {
             this.isSavingSystemConfig = false;
@@ -771,6 +796,7 @@ export class ConfigurationComponent {
               duration: 6000,
               panelClass: ['error-snackbar'],
             });
+            this.cdr.detectChanges();
           },
         });
     } else {
@@ -814,6 +840,7 @@ export class ConfigurationComponent {
               duration: 3000,
             });
             this.refreshData();
+            this.cdr.detectChanges();
           },
           error: (error) => {
             this.isSavingFieldMapping = false;
@@ -826,6 +853,7 @@ export class ConfigurationComponent {
               duration: 6000,
               panelClass: ['error-snackbar'],
             });
+            this.cdr.detectChanges();
           },
         });
     } else {
@@ -855,9 +883,11 @@ export class ConfigurationComponent {
     this.loadQuestions().then(() => {
       this.isQuestionsSyncTabLoading = false;
       console.log('Questions Synchronization tab loaded');
+      this.cdr.detectChanges();
     }).catch((error) => {
       console.error('Error loading questions tab:', error);
       this.isQuestionsSyncTabLoading = false;
+      this.cdr.detectChanges();
     });
   }
 
@@ -925,6 +955,7 @@ export class ConfigurationComponent {
     }
 
     this.isQuestionsSyncing = false;
+    this.cdr.detectChanges();
   }
 
   async onSyncQuestions() {
@@ -990,6 +1021,7 @@ export class ConfigurationComponent {
 
     this.isQuestionsSyncing = false;
     this.refreshVaFieldOptions();
+    this.cdr.detectChanges();
   }
 
   onForceCheck(event: any, isChecked: boolean) {
@@ -1005,10 +1037,12 @@ export class ConfigurationComponent {
       next: (res: any) => {
         this.mlModelInfo = res?.data ?? null;
         this.mlModelLoading = false;
+        this.cdr.detectChanges();
       },
       error: () => {
         this.mlModelError = 'Failed to load model information.';
         this.mlModelLoading = false;
+        this.cdr.detectChanges();
       },
     });
   }
@@ -1048,10 +1082,12 @@ export class ConfigurationComponent {
           this.dictionarySecondLanguage = others[0] ?? '';
         }
         this.dictionaryLoading = false;
+        this.cdr.detectChanges();
       },
       error: () => {
         this.dictionaryError = 'Could not load the data dictionary.';
         this.dictionaryLoading = false;
+        this.cdr.detectChanges();
       },
     });
   }
@@ -1094,11 +1130,13 @@ export class ConfigurationComponent {
         this.loadDataDictionary();
         this.loadExpectedDeaths();
         this.refreshQuestionsFromBackend();
+        this.cdr.detectChanges();
       },
       error: (err: any) => {
         this.xformUploadError =
           err?.error?.detail ?? err?.error?.message ?? 'Upload failed. Please check the file and try again.';
         this.xformUploading = false;
+        this.cdr.detectChanges();
       },
     });
   }
@@ -1132,11 +1170,13 @@ export class ConfigurationComponent {
         const d = res?.data ?? {};
         this.mlValidated = { version: d.version, algorithm: d.algorithm, notes: d.notes, metrics: d.metrics };
         this.mlValidating = false;
+        this.cdr.detectChanges();
       },
       error: (err: any) => {
         this.mlUploadError = err?.error?.detail ?? 'This file could not be validated.';
         this.mlUploadFile = null; // invalid file - don't leave it selected/uploadable
         this.mlValidating = false;
+        this.cdr.detectChanges();
       },
     });
   }
@@ -1173,10 +1213,12 @@ export class ConfigurationComponent {
         this.mlUploadFile = null;
         this.mlValidated = null;
         this.mlUploading = false;
+        this.cdr.detectChanges();
       },
       error: (err: any) => {
         this.mlUploadError = err?.error?.detail ?? 'Upload failed. Please try again.';
         this.mlUploading = false;
+        this.cdr.detectChanges();
       },
     });
   }
@@ -1258,10 +1300,12 @@ export class ConfigurationComponent {
         this.mlModelInfo = res?.data ?? this.mlModelInfo;
         this.mlVersionsPage = 0;
         this.mlVersionActionBusy = false;
+        this.cdr.detectChanges();
       },
       error: (err: any) => {
         this.mlVersionActionError = err?.error?.detail ?? 'Could not restore that version.';
         this.mlVersionActionBusy = false;
+        this.cdr.detectChanges();
       },
     });
   }
@@ -1294,10 +1338,12 @@ export class ConfigurationComponent {
         // page), step back a page rather than showing a page with 0 rows.
         if (this.mlVersionsPage > 0 && this.mlPagedVersions.length === 0) { this.mlVersionsPage--; }
         this.mlVersionActionBusy = false;
+        this.cdr.detectChanges();
       },
       error: (err: any) => {
         this.mlVersionActionError = err?.error?.detail ?? 'Could not delete that version.';
         this.mlVersionActionBusy = false;
+        this.cdr.detectChanges();
       },
     });
   }

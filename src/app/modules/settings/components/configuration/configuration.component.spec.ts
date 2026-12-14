@@ -32,6 +32,7 @@ function makeComponent(overrides: { cachedQuestions?: any } = {}) {
   const dialog = {
     open: jest.fn().mockReturnValue({ afterClosed: () => of(null) }),
   } as any;
+  const cdr = { detectChanges: jest.fn() } as any;
 
   const component = new ConfigurationComponent(
     settingConfigService,
@@ -41,10 +42,11 @@ function makeComponent(overrides: { cachedQuestions?: any } = {}) {
     dataSyncService,
     new FormBuilder(),
     snackBar,
-    dialog
+    dialog,
+    cdr
   );
 
-  return { component, settingConfigService, genericIndexedDbService, snackBar, dialog };
+  return { component, settingConfigService, genericIndexedDbService, snackBar, dialog, cdr };
 }
 
 describe('ConfigurationComponent', () => {

@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, OnInit, ChangeDetectionStrategy } from "@angular/core";
+import { AfterViewInit, ChangeDetectorRef, Component, OnInit, ChangeDetectionStrategy } from "@angular/core";
 import { Router } from "@angular/router";
 import { MatDialog } from '@angular/material/dialog';
 import {
@@ -33,13 +33,17 @@ export class LoginComponent implements OnInit, AfterViewInit {
   isLoading: boolean = false;
   SOFTWARE_VERSION: string = '';
   showPassword: boolean = false;
+  showForgotPassword: boolean = false;
+  forgotPasswordEmail?: string;
+  forgotPasswordLoading: boolean = false;
   constructor(
     private authService: AuthService,
     private settingConfigService: SettingConfigService,
     private configService: ConfigService,
     private versionService: VersionService,
     private router: Router,
-    private snackBar: MatSnackBar
+    private snackBar: MatSnackBar,
+    private cdr: ChangeDetectorRef
   ) {}
 
   ngOnInit() {
@@ -145,6 +149,57 @@ export class LoginComponent implements OnInit, AfterViewInit {
     }
   }
 
+  openForgotPassword(e?: Event){
+    e?.preventDefault()
+    e?.stopPropagation()
+    this.forgotPasswordEmail = this.username;
+    this.showForgotPassword = true;
+  }
+
+  closeForgotPassword(){
+    this.showForgotPassword = false;
+    this.forgotPasswordLoading = false;
+  }
+
+  onForgotPasswordSubmit(e?: Event){
+    e?.preventDefault()
+    e?.stopPropagation()
+
+    if(!this.forgotPasswordEmail){
+      this.snackBar.open("Please enter your email address.", "close", {
+        horizontalPosition: this.horizontalPosition,
+        verticalPosition: this.verticalPosition,
+        duration: 4 * 1000,
+      })
+      return;
+    }
+
+    this.forgotPasswordLoading = true;
+    this.authService.forgotPassword(this.forgotPasswordEmail).subscribe({
+      next: () => {
+        this.forgotPasswordLoading = false;
+        this.showForgotPassword = false;
+        this.snackBar.open("A password reset email has been sent. Please check your inbox.", "close", {
+          horizontalPosition: this.horizontalPosition,
+          verticalPosition: this.verticalPosition,
+          panelClass: 'snack-success',
+          duration: 6 * 1000,
+        })
+      },
+      error: (error: any) => {
+        this.forgotPasswordLoading = false;
+        const message = error?.status === 0
+          ? "Unable to reach the server. Check your connection and retry."
+          : (error?.error?.detail || "Could not send the reset email. Please try again.");
+        this.snackBar.open(message, "close", {
+          horizontalPosition: this.horizontalPosition,
+          verticalPosition: this.verticalPosition,
+          duration: 5 * 1000,
+        })
+      }
+    })
+  }
+
   loadSystemImages(){
     this.settingConfigService.getSystemImages().subscribe(
       {
@@ -153,6 +208,10 @@ export class LoginComponent implements OnInit, AfterViewInit {
             this.systemImages = response?.data[0]
           }
           this.updateSystemImages()
+          // Settle this immediately - otherwise the logo/background <img>
+          // bindings stay on their stale (undefined/broken-looking) value
+          // until some unrelated click forces a render.
+          this.cdr.detectChanges();
         },
         error: (error) => {
           console.log("Failed to load system images")

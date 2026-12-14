@@ -1,4 +1,4 @@
-import { Component, HostListener, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { ChangeDetectorRef, Component, HostListener, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MatDialog, MatDialogConfig } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -145,7 +145,8 @@ export class CompareCodComponent implements OnInit {
     private dialog: MatDialog,
     private snackBar: MatSnackBar,
     private adminUnitLabelsService: AdminUnitLabelsService,
-    private settingConfigService: SettingConfigService
+    private settingConfigService: SettingConfigService,
+    private cdr: ChangeDetectorRef
   ) {}
 
   ngOnInit(): void {
@@ -261,10 +262,16 @@ export class CompareCodComponent implements OnInit {
           this.data = response?.data ?? [];
           this.totalRecords = response?.total ?? 0;
           this.isLoading = false;
+          // Settle this immediately rather than waiting for whatever zone
+          // tick happens to pick it up - otherwise the table/spinner stays
+          // stuck on isLoading's old value until some unrelated click
+          // forces a render.
+          this.cdr.detectChanges();
         },
         error: () => {
           this.errorMessage = 'Failed to load CCVA comparison results.';
           this.isLoading = false;
+          this.cdr.detectChanges();
         },
       });
   }

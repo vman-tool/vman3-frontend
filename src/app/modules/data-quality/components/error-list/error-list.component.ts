@@ -1,4 +1,4 @@
-import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { MatDialog, MatDialogConfig } from '@angular/material/dialog';
 import { ErrorListService } from '../../services/error-list.service';
 import { DataCleanerComponent } from '../data-cleaner/data-cleaner.component';
@@ -30,7 +30,8 @@ export class ErrorListComponent implements OnInit {
 
   constructor(
     private errorListService: ErrorListService,
-    public dialog: MatDialog
+    public dialog: MatDialog,
+    private cdr: ChangeDetectorRef
   ) {}
 
   ngOnInit() {
@@ -52,10 +53,16 @@ export class ErrorListComponent implements OnInit {
           this.totalItems = response.total;
           this.isLoading = false;
           this.updateFilterOptions();
+          // Settle this immediately rather than waiting for whatever zone
+          // tick happens to pick it up - the table/spinner otherwise stays
+          // stuck on isLoading's old value until some unrelated click
+          // forces a render.
+          this.cdr.detectChanges();
         },
         (error) => {
           console.error('Error fetching error list:', error);
           this.isLoading = false;
+          this.cdr.detectChanges();
         }
       );
   }

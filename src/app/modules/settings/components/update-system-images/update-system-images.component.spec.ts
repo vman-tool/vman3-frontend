@@ -76,9 +76,10 @@ describe('UpdateSystemImagesComponent (unit)', () => {
       resetSingleImage: jest.fn().mockReturnValue(of({ data: [{}] })),
     } as any;
     const snackBar = { open: jest.fn() } as any;
+    const cdr = { detectChanges: jest.fn() } as any;
 
-    const component = new UpdateSystemImagesComponent(snackBar, configService, settingConfigService);
-    return { component, configService, settingConfigService, snackBar };
+    const component = new UpdateSystemImagesComponent(snackBar, configService, settingConfigService, cdr);
+    return { component, configService, settingConfigService, snackBar, cdr };
   }
 
   function makeFile(name: string, sizeBytes: number, type = 'image/png'): File {
