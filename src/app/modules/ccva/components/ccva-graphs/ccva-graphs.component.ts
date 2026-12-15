@@ -1,4 +1,5 @@
 import {
+  ChangeDetectorRef,
   effect,
   HostListener,
   inject,
@@ -66,7 +67,8 @@ export class CcvaGraphsComponent {
   constructor(
     private ccvaService: CcvaService,
     private filterService: FilterService,
-    private route: ActivatedRoute
+    private route: ActivatedRoute,
+    private cdr: ChangeDetectorRef
   ) {
     this.filterService = inject(FilterService);
     this.setupEffect();
@@ -228,6 +230,7 @@ export class CcvaGraphsComponent {
           error: (error) => {
             this.isLoading = false;
             console.error('Error fetching progress:', error);
+            this.cdr.detectChanges();
           },
         });
     });
@@ -252,6 +255,7 @@ export class CcvaGraphsComponent {
     }
     this.filterGraphData();
     this.isLoading = false;
+    this.cdr.detectChanges();
   }
 
   filterGraphData(): void {

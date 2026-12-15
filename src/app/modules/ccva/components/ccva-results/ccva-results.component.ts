@@ -1,4 +1,4 @@
-import { Component, HostListener, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { ChangeDetectorRef, Component, HostListener, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MatDialog, MatDialogConfig } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -166,7 +166,8 @@ export class CcvaResultsComponent implements OnInit {
     private dialog: MatDialog,
     private snackBar: MatSnackBar,
     private adminUnitLabelsService: AdminUnitLabelsService,
-    private settingConfigService: SettingConfigService
+    private settingConfigService: SettingConfigService,
+    private cdr: ChangeDetectorRef
   ) {}
 
   ngOnInit(): void {
@@ -183,10 +184,12 @@ export class CcvaResultsComponent implements OnInit {
       next: (response: any) => {
         this.filterOptions = { ...EMPTY_FILTER_OPTIONS, ...(response?.data ?? {}) };
         this.updateFilterValueChoices();
+        this.cdr.detectChanges();
       },
       error: () => {
         // Filter Value dropdown just stays empty - VA ID search and the
         // rest of the table still work fine without it.
+        this.cdr.detectChanges();
       },
     });
   }
@@ -214,9 +217,11 @@ export class CcvaResultsComponent implements OnInit {
           this.wardLabel = config.system_configs.admin_level3 || this.wardLabel;
           this.updateGroupByChoices();
         }
+        this.cdr.detectChanges();
       },
       error: () => {
         // keep the generic fallback labels
+        this.cdr.detectChanges();
       },
     });
   }
@@ -263,10 +268,12 @@ export class CcvaResultsComponent implements OnInit {
           this.data = response?.data ?? [];
           this.totalRecords = response?.total ?? 0;
           this.isLoading = false;
+          this.cdr.detectChanges();
         },
         error: () => {
           this.errorMessage = 'Failed to load CCVA results.';
           this.isLoading = false;
+          this.cdr.detectChanges();
         },
       });
   }
@@ -368,10 +375,12 @@ export class CcvaResultsComponent implements OnInit {
           this.sortGroupedDataClientSide();
           this.buildGroupChart();
           this.isLoadingGrouped = false;
+          this.cdr.detectChanges();
         },
         error: () => {
           this.errorMessage = 'Failed to load grouped CCVA results.';
           this.isLoadingGrouped = false;
+          this.cdr.detectChanges();
         },
       });
   }
@@ -391,10 +400,12 @@ export class CcvaResultsComponent implements OnInit {
         next: (response: any) => {
           this.mapPoints = response?.data ?? [];
           this.isLoadingMap = false;
+          this.cdr.detectChanges();
         },
         error: () => {
           this.errorMessage = 'Failed to load CCVA map points.';
           this.isLoadingMap = false;
+          this.cdr.detectChanges();
         },
       });
   }
