@@ -32,9 +32,10 @@ describe('CcvaResultsComponent (unit)', () => {
     const exportToCsv = jest.fn();
     (ccvaService as any).exportToExcel = exportToExcel;
     (ccvaService as any).exportToCsv = exportToCsv;
+    const cdr = { detectChanges: jest.fn() } as any;
 
     const component = new CcvaResultsComponent(
-      route, router, ccvaService, dialog, snackBar, adminUnitLabelsService, settingConfigService
+      route, router, ccvaService, dialog, snackBar, adminUnitLabelsService, settingConfigService, cdr
     );
     // The constructor alone doesn't read the route (that's ngOnInit's job -
     // see its own dedicated test below) - set it directly so tests focused
@@ -42,7 +43,7 @@ describe('CcvaResultsComponent (unit)', () => {
     component.taskId = taskId ?? '';
     return {
       component, route, router, ccvaService, dialog, snackBar, adminUnitLabelsService, settingConfigService,
-      exportToExcel, exportToCsv,
+      exportToExcel, exportToCsv, cdr,
     };
   }
 
