@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy } from '@angular/core';
+import { ChangeDetectorRef, Component, ChangeDetectionStrategy } from '@angular/core';
 import { CodedVaService } from '../../services/coded-va/coded-va.service';
 import { STANDARD_DROPDOWN_BELOW_POSITIONS } from '@angular/cdk/overlay';
 import { ResponseMainModel } from 'app/shared/interface/main.interface';
@@ -24,7 +24,8 @@ export class PcvaResultsComponent {
 
   constructor(
     public dialog: MatDialog,
-    private codedVaService: CodedVaService
+    private codedVaService: CodedVaService,
+    private cdr: ChangeDetectorRef
   ){}
 
   ngOnInit(): void {
@@ -44,9 +45,11 @@ export class PcvaResultsComponent {
         this.pcvaresults =  response?.data;
         this.paginator = response?.pager
         this.total = response?.total
+        this.cdr.detectChanges();
       },
       error: (error) => {
         console.error(error);
+        this.cdr.detectChanges();
       }
     });
   }
