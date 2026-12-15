@@ -1,4 +1,5 @@
 import {
+  ChangeDetectorRef,
   Component,
   OnInit,
   OnDestroy,
@@ -135,7 +136,8 @@ export class MapDataComponent implements OnInit, OnDestroy, AfterViewInit {
     private generalDqaService: GeneralDqaService,
     private dqaThresholdService: DqaThresholdService,
     private ngZone: NgZone,
-    private datePipe: DatePipe
+    private datePipe: DatePipe,
+    private cdr: ChangeDetectorRef
   ) {
     this.filterService = inject(FilterService);
     this.setupEffect();
@@ -165,6 +167,7 @@ export class MapDataComponent implements OnInit, OnDestroy, AfterViewInit {
         aid: snapshot?.aid?.overall?.p50 ?? null,
       };
       this.buildDqaControl();
+      this.cdr.detectChanges();
     });
   }
 
@@ -189,6 +192,7 @@ export class MapDataComponent implements OnInit, OnDestroy, AfterViewInit {
         },
         error: () => {
           this.isLoading = false;
+          this.cdr.detectChanges();
         },
       });
   }
@@ -217,6 +221,7 @@ export class MapDataComponent implements OnInit, OnDestroy, AfterViewInit {
         },
         error: () => {
           this.isLoading = false;
+          this.cdr.detectChanges();
         },
       });
   }
@@ -351,6 +356,7 @@ export class MapDataComponent implements OnInit, OnDestroy, AfterViewInit {
 
     this.updateStatsControl(this.locations.length, siteMap.size);
     this.isLoading = false;
+    this.cdr.detectChanges();
   }
 
   private updateStatsControl(total: number, sites: number, sitesLabel = 'sites'): void {
@@ -500,5 +506,6 @@ export class MapDataComponent implements OnInit, OnDestroy, AfterViewInit {
 
     this.updateStatsControl(this.dqaPoints.length, plotted, 'plotted (with GPS)');
     this.isLoading = false;
+    this.cdr.detectChanges();
   }
 }

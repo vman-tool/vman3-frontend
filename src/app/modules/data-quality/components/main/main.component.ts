@@ -1,4 +1,4 @@
-import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { MatDialog, MatDialogConfig } from '@angular/material/dialog';
 import { DataCleanerComponent } from '../data-cleaner/data-cleaner.component';
 import { ErrorListService } from '../../services/error-list.service';
@@ -43,7 +43,8 @@ export class MainErrorComponent implements OnInit {
   groupedErrors: GroupedError[] = [];
   constructor(
     private errorListService: ErrorListService,
-    public dialog: MatDialog
+    public dialog: MatDialog,
+    private cdr: ChangeDetectorRef
   ) {}
   onSourceChange(event: Event): void {
     this.selectedSource = (event.target as HTMLSelectElement).value;
@@ -90,10 +91,12 @@ export class MainErrorComponent implements OnInit {
           // this.totalItems = response.total;
           this.isLoading = false;
           this.updateFilterOptions();
+          this.cdr.detectChanges();
         },
         (error) => {
           console.error('Error fetching error list:', error);
           this.isLoading = false;
+          this.cdr.detectChanges();
         }
       );
   }

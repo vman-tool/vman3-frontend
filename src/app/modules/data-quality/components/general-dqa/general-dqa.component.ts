@@ -1,4 +1,4 @@
-import { Component, HostListener, OnInit, OnDestroy, ChangeDetectionStrategy } from '@angular/core';
+import { ChangeDetectorRef, Component, HostListener, OnInit, OnDestroy, ChangeDetectionStrategy } from '@angular/core';
 import { ChartOptions, ChartType } from 'chart.js';
 import {
   GeneralDqaService,
@@ -334,6 +334,7 @@ export class GeneralDqaComponent implements OnInit, OnDestroy {
   constructor(
     private svc: GeneralDqaService,
     private thresholdSvc: DqaThresholdService,
+    private cdr: ChangeDetectorRef,
   ) {}
 
   ngOnInit(): void {
@@ -368,10 +369,12 @@ export class GeneralDqaComponent implements OnInit, OnDestroy {
         }
         // Clear loading states regardless — data may be null if snapshot not yet built.
         this.isDurationLoading = this.isIcsLoading = this.isRrsLoading = this.isIciLoading = false;
+        this.cdr.detectChanges();
       },
       error: () => {
         this.hasDurationError = this.hasIcsError = this.hasRrsError = this.hasIciError = true;
         this.isDurationLoading = this.isIcsLoading = this.isRrsLoading = this.isIciLoading = false;
+        this.cdr.detectChanges();
       },
     });
   }
@@ -382,10 +385,12 @@ export class GeneralDqaComponent implements OnInit, OnDestroy {
         this.trendPoints = r?.data ?? [];
         this.isTrendLoading = false;
         this.recomputeTrendChart();
+        this.cdr.detectChanges();
       },
       error: () => {
         this.hasTrendError = true;
         this.isTrendLoading = false;
+        this.cdr.detectChanges();
       },
     });
   }
@@ -399,8 +404,12 @@ export class GeneralDqaComponent implements OnInit, OnDestroy {
         this.analyticsStatus = 'running';
         this.isRefreshing = false;
         this.pollTimer = setTimeout(() => this.loadFromSnapshot(), 3000);
+        this.cdr.detectChanges();
       },
-      error: () => { this.isRefreshing = false; },
+      error: () => {
+        this.isRefreshing = false;
+        this.cdr.detectChanges();
+      },
     });
   }
 
