@@ -26,13 +26,14 @@ export class VaRecordsService {
   /**
    * @param filters optional narrowing before assignment - `location` is a value
    *   of the configured level-1 location field, the dates are inclusive ISO
-   *   dates, and `data_source` is 'odk_api' or 'uploaded_csv'. Omitted keys
+   *   dates, `data_source` is 'odk_api' or 'uploaded_csv', and `search_va_id`
+   *   is a case-insensitive substring match against the VA ID. Omitted keys
    *   are simply not sent, so the default remains "everything".
    */
   getUnassignedVARecords(
     pager?: {paging?: boolean, page_number?: number, limit?: number},
     coder?: any,
-    filters?: {location?: string, start_date?: string, end_date?: string, data_source?: string, assigned_to?: string}
+    filters?: {location?: string, start_date?: string, end_date?: string, data_source?: string, assigned_to?: string, search_va_id?: string}
   ) {
     let params = new HttpParams();
 
