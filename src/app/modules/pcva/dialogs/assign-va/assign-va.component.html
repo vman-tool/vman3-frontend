@@ -22,6 +22,12 @@
   <div class="px-6 py-3 bg-gray-50 border-b border-gray-200">
     <div class="flex flex-wrap gap-4 items-end">
       <div>
+        <label class="block mb-1 text-xs font-medium text-gray-600">VA ID</label>
+        <input type="text" [(ngModel)]="filterVaId" placeholder="Search VA ID" (keyup.enter)="applyFilters()"
+          class="block px-3 py-2 w-48 text-sm rounded-md border border-gray-300 shadow-sm focus:ring-blue-500 focus:border-blue-500">
+      </div>
+
+      <div>
         <label class="block mb-1 text-xs font-medium text-gray-600">{{ locationLabel }}</label>
         <app-custom-dropdown [options]="locationOptions" [(selectedValue)]="filterLocation"
           widthClass="w-48"></app-custom-dropdown>
