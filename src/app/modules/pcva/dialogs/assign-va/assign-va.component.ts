@@ -78,6 +78,7 @@ export class AssignVaComponent implements OnInit, AfterViewInit {
    */
   coderOptions: { value: string; label: string }[] = [];
 
+  filterVaId = '';
   filterLocation = '';
   filterDataSource = '';
   filterAssignedTo = '';
@@ -177,7 +178,7 @@ export class AssignVaComponent implements OnInit, AfterViewInit {
   }
 
   get hasActiveFilters(): boolean {
-    return !!(this.filterLocation || this.filterDataSource || this.filterAssignedTo
+    return !!(this.filterVaId || this.filterLocation || this.filterDataSource || this.filterAssignedTo
       || this.filterStartDate || this.filterEndDate);
   }
 
@@ -190,6 +191,7 @@ export class AssignVaComponent implements OnInit, AfterViewInit {
   }
 
   clearFilters(): void {
+    this.filterVaId = '';
     this.filterLocation = '';
     this.filterDataSource = '';
     this.filterAssignedTo = '';
@@ -210,6 +212,7 @@ export class AssignVaComponent implements OnInit, AfterViewInit {
       },
       this.coder?.uuid,
       {
+        search_va_id: this.filterVaId.trim() || undefined,
         location: this.filterLocation || undefined,
         data_source: this.filterDataSource || undefined,
         assigned_to: this.filterAssignedTo || undefined,
