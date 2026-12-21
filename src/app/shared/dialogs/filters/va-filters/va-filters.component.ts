@@ -94,15 +94,16 @@ export class VaFiltersComponent implements OnInit {
     const params = this.route.snapshot.queryParamMap;
     const startParam = params.get('start_date');
     const endParam = params.get('end_date');
+    const dateTypeParam = params.get('date_type');
     if (startParam || endParam) {
-      this.applyFilterFromQueryParams(startParam, endParam);
+      this.applyFilterFromQueryParams(startParam, endParam, dateTypeParam);
     } else {
       this.resetFilterData();
     }
     this.initLocationAccess();
   }
 
-  private applyFilterFromQueryParams(startParam: string | null, endParam: string | null): void {
+  private applyFilterFromQueryParams(startParam: string | null, endParam: string | null, dateTypeParam: string | null): void {
     // Parsed as local-calendar-date components (not `new Date(iso)`, which
     // parses as UTC) so the date picker displays exactly the YYYY-MM-DD it
     // was given regardless of this browser's own timezone offset.
@@ -112,11 +113,16 @@ export class VaFiltersComponent implements OnInit {
     };
     this.startDate = startParam ? toLocalDate(startParam) : undefined;
     this.endDate = endParam ? toLocalDate(endParam) : undefined;
+    // Falls back to this component's own default (Date of Death) rather than
+    // leaving it unset, since the backend's date-range filter always
+    // compares against SOME date field (interview_date when none is given)
+    // - the dropdown should show whichever field actually got used.
+    this.selectedDateType = dateTypeParam ?? this.selectedDateType;
     this.filterService.setFilterData({
       start_date: startParam ?? undefined,
       end_date: endParam ?? undefined,
       locations: [],
-      date_type: undefined,
+      date_type: this.selectedDateType,
       ccva_graph_db_source: true,
     });
   }
