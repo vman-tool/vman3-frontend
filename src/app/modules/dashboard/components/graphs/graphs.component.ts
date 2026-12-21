@@ -2,7 +2,7 @@ import {
   Component,
   OnInit,
   ChangeDetectorRef,
-  ViewChild,
+  HostListener,
   effect,
   inject,
   ChangeDetectionStrategy
@@ -16,8 +16,7 @@ import {
   Point,
 } from 'chart.js';
 import 'chartjs-plugin-datalabels';
-import { BaseChartDirective } from 'ng2-charts';
-import { MatMenuTrigger } from '@angular/material/menu';
+import { Subscription } from 'rxjs';
 import { ChartsService } from '../../services/charts/charts.service';
 import { MonthlySubmission } from '../../interface';
 import { DataFilterComponent } from '../../../../shared/dialogs/filters/data-filter/data-filter/data-filter.component';
@@ -503,16 +502,20 @@ export class GraphsComponent implements OnInit {
     this.barChartOptions = {
       responsive: true,
       maintainAspectRatio: false,
-      // A click only selects a bar (see highlightSelectedBar) - it never
-      // navigates on its own. Viewing the underlying records is a separate,
-      // explicit action via the right-click "View" menu (onBarChartContextMenu
-      // / viewSelectedRecords), so a stray click while just reading the chart
+      // A click selects the bar and opens a small "View" popover next to the
+      // cursor (same pattern as the VA ID column's copy-id popover) - it
+      // never navigates on its own. Viewing the underlying records is the
+      // separate, explicit action of clicking that popover's View button
+      // (viewSelectedRecords), so a stray click while just reading the chart
       // can't accidentally take someone to a different page.
-      onClick: (_event: any, elements: any[]) => {
-        this.selectedBarPoint = elements?.length
-          ? { datasetIndex: elements[0].datasetIndex, index: elements[0].index }
-          : null;
-        this.highlightSelectedBar();
+      onClick: (event: any, elements: any[]) => {
+        if (!elements?.length) {
+          this.selectedBarPoint = null;
+          this.viewPopoverOpen = false;
+          return;
+        }
+        this.selectedBarPoint = { datasetIndex: elements[0].datasetIndex, index: elements[0].index };
+        this.openViewPopover(event?.native);
       },
       onHover: (event: any, elements: any[]) => {
         if (event?.native?.target) {
@@ -563,18 +566,18 @@ export class GraphsComponent implements OnInit {
     if (row.top_interviewers?.length) {
       lines.push('Top interviewers: ' + row.top_interviewers.map((r) => `${r.name} (${r.count})`).join(', '));
     }
-    lines.push('Right-click bar for options');
+    lines.push('Click bar for options');
     return lines;
   }
 
-  // Selection state for the Monthly Submission chart - set by a left click
-  // (select-only, see applyBarChartScale's onClick) or by a right click
-  // (which selects whatever bar is under the cursor before opening the
-  // context menu, same as a file manager - right-clicking an unselected row
-  // selects it rather than acting on whatever was selected before).
+  // Selection state for the Monthly Submission chart, set by a bar click
+  // (see applyBarChartScale's onClick). Drives the small "View" popover
+  // below - the same click-to-open-a-small-popover pattern as the VA ID
+  // column's copy-id popover (CopyableIdComponent), rather than a
+  // right-click context menu.
   selectedBarPoint: { datasetIndex: number; index: number } | null = null;
-  contextMenuPosition = { x: 0, y: 0 };
-  @ViewChild(MatMenuTrigger) contextMenuTrigger?: MatMenuTrigger;
+  viewPopoverOpen = false;
+  viewPopoverPosition: { top: number; left: number } = { top: 0, left: 0 };
 
   private getSelectedSubmissionRow(): MonthlySubmission | undefined {
     if (!this.selectedBarPoint) return undefined;
@@ -582,37 +585,44 @@ export class GraphsComponent implements OnInit {
     return dataset?.rowsForPoints?.[this.selectedBarPoint.index];
   }
 
-  // Marks the selected bar with a bold dark outline, leaving its fill color
-  // (which encodes which year/series it belongs to) untouched. Reassigns
-  // barChartData to a new array/objects, matching the pattern applyBarChartScale
-  // already uses - ng2-charts picks up data-reference changes, not mutations.
-  private highlightSelectedBar(): void {
-    this.barChartData = this.barChartData.map((ds: any, dsIndex: number) => {
-      if (ds.type === 'line') return ds;
-      const n = (ds.data as number[]).length;
-      const isSelected = (i: number) =>
-        this.selectedBarPoint?.datasetIndex === dsIndex && this.selectedBarPoint?.index === i;
-      return {
-        ...ds,
-        borderWidth: Array.from({ length: n }, (_, i) => (isSelected(i) ? 3 : 0)),
-        borderColor: Array.from({ length: n }, (_, i) => (isSelected(i) ? '#111827' : ds.backgroundColor)),
-      };
-    });
+  // Positions the popover next to the click, flipping above the cursor when
+  // there isn't enough room below - same approach as CopyableIdComponent's
+  // own popover, scaled to this one's smaller single-button footprint.
+  private openViewPopover(nativeEvent?: MouseEvent): void {
+    if (!nativeEvent) {
+      this.viewPopoverOpen = false;
+      return;
+    }
+    const POPOVER_HEIGHT_ESTIMATE = 48;
+    const spaceBelow = window.innerHeight - nativeEvent.clientY;
+    this.viewPopoverPosition = {
+      top: spaceBelow < POPOVER_HEIGHT_ESTIMATE
+        ? Math.max(8, nativeEvent.clientY - 8 - POPOVER_HEIGHT_ESTIMATE)
+        : nativeEvent.clientY + 8,
+      left: Math.min(nativeEvent.clientX, Math.max(8, window.innerWidth - 140)),
+    };
+    this.viewPopoverOpen = true;
   }
 
-  onBarChartContextMenu(event: MouseEvent, chartRef: BaseChartDirective): void {
-    event.preventDefault();
-    const chart = chartRef?.chart;
-    if (!chart) return;
-    const elements = chart.getElementsAtEventForMode(event as any, 'nearest', { intersect: true }, false);
-    if (!elements?.length) return;
-    this.selectedBarPoint = { datasetIndex: elements[0].datasetIndex, index: elements[0].index };
-    this.highlightSelectedBar();
-    this.contextMenuPosition = { x: event.clientX, y: event.clientY };
-    this.contextMenuTrigger?.openMenu();
+  // Closes the popover on any click outside of it - except clicks on the
+  // chart's own canvas, which are what opens/moves it in the first place
+  // (applyBarChartScale's onClick already runs for that same click, earlier
+  // in the bubble phase, before this document-level listener sees it).
+  @HostListener('document:click', ['$event'])
+  onDocumentClick(event: MouseEvent): void {
+    if (!this.viewPopoverOpen) return;
+    const path = event.composedPath() as HTMLElement[];
+    const insidePopover = path.some((el) => el?.classList?.contains?.('monthly-submissions-view-popover'));
+    const onCanvas = path.some((el) => el?.tagName === 'CANVAS');
+    if (!insidePopover && !onCanvas) this.viewPopoverOpen = false;
   }
 
-  // The explicit "View" action (right-click menu) - the only thing that
+  @HostListener('window:scroll')
+  onWindowScroll(): void {
+    this.viewPopoverOpen = false;
+  }
+
+  // The explicit "View" action (the popover's button) - the only thing that
   // navigates away from the dashboard. Passed as route query params, not a
   // direct FilterService write: VaFiltersComponent (embedded at the top of
   // the records page) unconditionally resets the shared filter to blank on
@@ -621,6 +631,7 @@ export class GraphsComponent implements OnInit {
   // see VaFiltersComponent.ngOnInit, which now reads these same query
   // params instead of blindly resetting when they're present.
   viewSelectedRecords(): void {
+    this.viewPopoverOpen = false;
     const row = this.getSelectedSubmissionRow();
     if (!row || row.year == null || row.month == null) return;
     const startDate = new Date(Date.UTC(row.year, row.month - 1, 1));
@@ -647,9 +658,24 @@ export class GraphsComponent implements OnInit {
     };
   }
 
+  // Cancels whichever of this loader's own previous requests is still in
+  // flight before starting a new one - without this, a rapid double-fire of
+  // the filterData effect (e.g. landing on the dashboard right after the
+  // Monthly Submission chart's View action: one effect run with the
+  // just-navigated-from page's leftover filter, immediately followed by
+  // another once VaFiltersComponent resets it to blank) sends two requests
+  // with different filters, and whichever happens to resolve LAST wins -
+  // not necessarily the latest one requested. An unfiltered query over the
+  // whole dataset is typically slower than a narrow date-filtered one, so
+  // in practice the stale filtered response tends to win, leaving the
+  // dashboard "stuck" showing a filtered count after returning to it.
+  private statisticsSub?: Subscription;
+  private monthlySubmissionsSub?: Subscription;
+
   loadStatistics() {
     this.isLoading = true;
-    this.chartsService
+    this.statisticsSub?.unsubscribe();
+    this.statisticsSub = this.chartsService
       .getChartfetchStatistics(
         this.filterData.start_date,
         this.filterData.end_date,
@@ -701,7 +727,8 @@ export class GraphsComponent implements OnInit {
 
   loadMonthlySubmissionsChart(): void {
     this.isMonthlySubmissionsLoading = true;
-    this.chartsService
+    this.monthlySubmissionsSub?.unsubscribe();
+    this.monthlySubmissionsSub = this.chartsService
       .getChartfetchStatistics(
         this.filterData.start_date,
         this.filterData.end_date,
