@@ -19,6 +19,7 @@ import { ChartsService } from '../../services/charts/charts.service';
 import { MonthlySubmission } from '../../interface';
 import { DataFilterComponent } from '../../../../shared/dialogs/filters/data-filter/data-filter/data-filter.component';
 import { MatDialog } from '@angular/material/dialog';
+import { Router } from '@angular/router';
 import { FilterService } from '../../../../shared/services/filter.service';
 import { CcvaService } from '../../../ccva/services/ccva.service';
 import {
@@ -253,6 +254,7 @@ export class GraphsComponent implements OnInit {
     private dqaService: GeneralDqaService,
     private thresholdSvc: DqaThresholdService,
     private settingConfigService: SettingConfigService,
+    private router: Router,
   ) {
     this.filterService = inject(FilterService);
     this.setupEffect();
@@ -431,11 +433,17 @@ export class GraphsComponent implements OnInit {
     });
     const datasets: any[] = Array.from(yearMap.entries()).map(([year, counts], index) => {
       const color = this.barColorPalette[index % this.barColorPalette.length];
+      // Carried on the dataset (ignored by Chart.js's own rendering) purely
+      // so the tooltip/click handlers below can recover each bar's full
+      // MonthlySubmission row - including the per-bucket who/when/where
+      // breakdown - without re-deriving (year, month) from chart indices.
+      const rowsForPoints = counts.map((_, i) => rows.find((r) => r.year === year && r.month === i + 1));
       return {
         data: counts,
         label: year.toString(),
         backgroundColor: color,
         borderColor: color,
+        rowsForPoints,
       };
     });
     if (monthlyTarget != null) {
@@ -453,6 +461,7 @@ export class GraphsComponent implements OnInit {
       label: 'Submissions',
       backgroundColor: this.barColorPalette[0],
       borderColor: this.barColorPalette[0],
+      rowsForPoints: sorted,
     }];
     if (monthlyTarget != null) {
       datasets.push(this.targetLineDataset(new Array(sorted.length).fill(monthlyTarget)));
@@ -489,6 +498,12 @@ export class GraphsComponent implements OnInit {
     this.barChartOptions = {
       responsive: true,
       maintainAspectRatio: false,
+      onClick: (_event: any, elements: any[], chart: any) => this.onBarChartClick(elements, chart),
+      onHover: (event: any, elements: any[]) => {
+        if (event?.native?.target) {
+          (event.native.target as HTMLElement).style.cursor = elements?.length ? 'pointer' : 'default';
+        }
+      },
       plugins: {
         legend: { display: true, position: 'bottom', align: 'center', fullSize: true, maxHeight: 100 },
         datalabels: {
@@ -501,9 +516,57 @@ export class GraphsComponent implements OnInit {
           color: '#111827',
           font: { weight: 'bold', size: 11 },
         },
+        tooltip: {
+          callbacks: {
+            label: (context: any) =>
+              `${context.dataset.label}: ${(context.parsed?.y ?? context.raw ?? 0).toLocaleString()} submissions`,
+            afterBody: (items: any[]) => this.buildSubmissionTooltipDetail(items),
+          },
+        },
       },
       ...(yMax != null ? { scales: { y: { max: yMax } } } : {}),
     } as ChartOptions;
+  }
+
+  // Row-level who/when/where context for the hovered bar - this is an M&E
+  // tool, so an anomalous bucket (a bulk-sync spike, an implausible date)
+  // is meant to be investigated, not hidden; the dashboard's job is to
+  // surface it clearly enough that a data manager notices and can drill in.
+  private buildSubmissionTooltipDetail(items: any[]): string[] {
+    const barItem = items?.find((i) => i.dataset?.type !== 'line');
+    const row: MonthlySubmission | undefined = barItem?.dataset?.rowsForPoints?.[barItem.dataIndex];
+    if (!row) return [];
+    const lines: string[] = [];
+    if (row.date_min && row.date_max) {
+      const min = new Date(row.date_min).toLocaleDateString();
+      const max = new Date(row.date_max).toLocaleDateString();
+      lines.push(min === max ? `Date: ${min}` : `Date range: ${min} - ${max}`);
+    }
+    if (row.top_regions?.length) {
+      lines.push('Top regions: ' + row.top_regions.map((r) => `${r.name} (${r.count})`).join(', '));
+    }
+    if (row.top_interviewers?.length) {
+      lines.push('Top interviewers: ' + row.top_interviewers.map((r) => `${r.name} (${r.count})`).join(', '));
+    }
+    lines.push('Click bar to view these records');
+    return lines;
+  }
+
+  private onBarChartClick(elements: any[], chart: any): void {
+    if (!elements?.length) return;
+    const el = elements[0];
+    const dataset = chart.data.datasets[el.datasetIndex];
+    const row: MonthlySubmission | undefined = dataset?.rowsForPoints?.[el.index];
+    if (!row || row.year == null || row.month == null) return;
+    const startDate = new Date(Date.UTC(row.year, row.month - 1, 1));
+    const endDate = new Date(Date.UTC(row.year, row.month, 0));
+    const toIsoDate = (d: Date) => d.toISOString().slice(0, 10);
+    this.filterService.setFilterData({
+      ...this.filterService.filterData(),
+      start_date: toIsoDate(startDate),
+      end_date: toIsoDate(endDate),
+    });
+    this.router.navigate(['/records/table-1']);
   }
 
   private targetLineDataset(data: number[]) {
