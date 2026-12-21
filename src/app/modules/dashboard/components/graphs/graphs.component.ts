@@ -441,6 +441,7 @@ export class GraphsComponent implements OnInit {
     if (monthlyTarget != null) {
       datasets.push(this.targetLineDataset(new Array(12).fill(monthlyTarget)));
     }
+    this.applyBarChartScale(datasets);
     this.barChartData = datasets;
   }
 
@@ -456,7 +457,53 @@ export class GraphsComponent implements OnInit {
     if (monthlyTarget != null) {
       datasets.push(this.targetLineDataset(new Array(sorted.length).fill(monthlyTarget)));
     }
+    this.applyBarChartScale(datasets);
     this.barChartData = datasets;
+  }
+
+  // A single bucket far above the rest (e.g. a backlog of historical forms
+  // bulk-synced to the server on one day, all stamped with that sync time
+  // rather than their original dates) would otherwise set the Y-axis max via
+  // Chart.js's own auto-scaling and flatten every other bar to near-zero
+  // height - confirmed directly against a real deployment, where one such
+  // day produced a bucket 2x+ any other month's. Cap the axis just above the
+  // second-highest bucket once the top one is more than double it, and
+  // surface the clipped bar's real value via a datalabel so the number
+  // itself is never hidden, only its bar's height.
+  private computeCappedYMax(values: number[]): number | undefined {
+    const sorted = values.filter((v) => v > 0).sort((a, b) => a - b);
+    if (sorted.length < 3) return undefined;
+    const max = sorted[sorted.length - 1];
+    const secondMax = sorted[sorted.length - 2];
+    if (secondMax > 0 && max > secondMax * 2) {
+      return Math.ceil(secondMax * 1.3);
+    }
+    return undefined;
+  }
+
+  private applyBarChartScale(datasets: any[]): void {
+    const allValues = datasets
+      .filter((d) => d.type !== 'line')
+      .flatMap((d) => (d.data as number[]) ?? []);
+    const yMax = this.computeCappedYMax(allValues);
+    this.barChartOptions = {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: true, position: 'bottom', align: 'center', fullSize: true, maxHeight: 100 },
+        datalabels: {
+          display: (context: any) =>
+            yMax != null && (context.dataset.data[context.dataIndex] ?? 0) > yMax,
+          formatter: (value: number) => value.toLocaleString(),
+          anchor: 'end',
+          align: 'end',
+          offset: 4,
+          color: '#111827',
+          font: { weight: 'bold', size: 11 },
+        },
+      },
+      ...(yMax != null ? { scales: { y: { max: yMax } } } : {}),
+    } as ChartOptions;
   }
 
   private targetLineDataset(data: number[]) {
