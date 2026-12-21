@@ -115,6 +115,18 @@
       <canvas baseChart [datasets]="barChartData" [labels]="barChartLabels"
         [options]="barChartOptions" [legend]="barChartLegend" [type]="barChartType">
       </canvas>
+      <!-- Small "View" popover next to the clicked bar - same pattern as
+           CopyableIdComponent's copy-id popover on the VA ID column, rather
+           than a right-click context menu. -->
+      <div *ngIf="viewPopoverOpen"
+        class="monthly-submissions-view-popover fixed z-50 py-1.5 px-2 bg-white border border-gray-200 rounded-lg shadow-xl text-xs"
+        [style.top.px]="viewPopoverPosition.top" [style.left.px]="viewPopoverPosition.left">
+        <button type="button" (click)="viewSelectedRecords()"
+          class="flex items-center gap-1.5 text-blue-600 hover:text-blue-800 font-medium whitespace-nowrap">
+          <i class="ph-eye text-base"></i>
+          View
+        </button>
+      </div>
     </div>
   </div>
 

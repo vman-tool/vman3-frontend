@@ -33,7 +33,8 @@ export class ListRecordsService {
     sortBy?: string,
     sortDir?: string,
     filterBy?: string,
-    filterValue?: string
+    filterValue?: string,
+    dateType?: string
   ): Observable<any> {
     let params = new HttpParams()
       .set('page_number', page.toString())
@@ -44,6 +45,13 @@ export class ListRecordsService {
     }
     if (endDate) {
       params = params.set('end_date', endDate);
+    }
+    // Which date field start_date/end_date compare against - the backend
+    // defaults to interview_date when this is omitted, regardless of what
+    // the filter bar's own Date Type dropdown shows, so it has to be sent
+    // explicitly whenever a date range is active.
+    if (dateType) {
+      params = params.set('date_type', dateType);
     }
     if (locations && locations.length > 0) {
       params = params.set('locations', JSON.stringify(locations.map(l => ({ field: l.field, value: l.value }))));
@@ -96,7 +104,8 @@ export class ListRecordsService {
     searchBy?: string,
     searchValue?: string,
     filterBy?: string,
-    filterValue?: string
+    filterValue?: string,
+    dateType?: string
   ): Observable<any> {
     let params = new HttpParams().set('group_by', groupBy);
 
@@ -105,6 +114,9 @@ export class ListRecordsService {
     }
     if (endDate) {
       params = params.set('end_date', endDate);
+    }
+    if (dateType) {
+      params = params.set('date_type', dateType);
     }
     if (locations && locations.length > 0) {
       params = params.set('locations', JSON.stringify(locations.map(l => ({ field: l.field, value: l.value }))));
@@ -138,7 +150,8 @@ export class ListRecordsService {
     searchBy?: string,
     searchValue?: string,
     filterBy?: string,
-    filterValue?: string
+    filterValue?: string,
+    dateType?: string
   ): Observable<any> {
     let params = new HttpParams();
 
@@ -147,6 +160,9 @@ export class ListRecordsService {
     }
     if (endDate) {
       params = params.set('end_date', endDate);
+    }
+    if (dateType) {
+      params = params.set('date_type', dateType);
     }
     if (locations && locations.length > 0) {
       params = params.set('locations', JSON.stringify(locations.map(l => ({ field: l.field, value: l.value }))));

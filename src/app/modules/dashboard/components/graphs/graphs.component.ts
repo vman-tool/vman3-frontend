@@ -2,6 +2,7 @@ import {
   Component,
   OnInit,
   ChangeDetectorRef,
+  HostListener,
   effect,
   inject,
   ChangeDetectionStrategy
@@ -15,10 +16,12 @@ import {
   Point,
 } from 'chart.js';
 import 'chartjs-plugin-datalabels';
+import { Subscription } from 'rxjs';
 import { ChartsService } from '../../services/charts/charts.service';
 import { MonthlySubmission } from '../../interface';
 import { DataFilterComponent } from '../../../../shared/dialogs/filters/data-filter/data-filter/data-filter.component';
 import { MatDialog } from '@angular/material/dialog';
+import { Router } from '@angular/router';
 import { FilterService } from '../../../../shared/services/filter.service';
 import { CcvaService } from '../../../ccva/services/ccva.service';
 import {
@@ -253,6 +256,7 @@ export class GraphsComponent implements OnInit {
     private dqaService: GeneralDqaService,
     private thresholdSvc: DqaThresholdService,
     private settingConfigService: SettingConfigService,
+    private router: Router,
   ) {
     this.filterService = inject(FilterService);
     this.setupEffect();
@@ -407,6 +411,7 @@ export class GraphsComponent implements OnInit {
   // Chart.js 4 supports a mixed `type: 'line'` dataset inside a `type: 'bar'`
   // chart natively, so no annotation plugin is needed for this.
   processBarChartData(monthly_submissions: MonthlySubmission[], monthlyTarget?: number | null) {
+    this.selectedBarPoint = null;
     const rows = (monthly_submissions ?? []).filter((s) => s.year !== null && s.month !== null);
     const distinctYears = new Set(rows.map((s) => s.year));
 
@@ -431,20 +436,28 @@ export class GraphsComponent implements OnInit {
     });
     const datasets: any[] = Array.from(yearMap.entries()).map(([year, counts], index) => {
       const color = this.barColorPalette[index % this.barColorPalette.length];
+      // Carried on the dataset (ignored by Chart.js's own rendering) purely
+      // so the tooltip/click handlers below can recover each bar's full
+      // MonthlySubmission row - including the per-bucket who/when/where
+      // breakdown - without re-deriving (year, month) from chart indices.
+      const rowsForPoints = counts.map((_, i) => rows.find((r) => r.year === year && r.month === i + 1));
       return {
         data: counts,
         label: year.toString(),
         backgroundColor: color,
         borderColor: color,
+        rowsForPoints,
       };
     });
     if (monthlyTarget != null) {
       datasets.push(this.targetLineDataset(new Array(12).fill(monthlyTarget)));
     }
+    this.applyBarChartScale(datasets);
     this.barChartData = datasets;
   }
 
   private renderChronologicalBarChart(rows: MonthlySubmission[], monthlyTarget?: number | null) {
+    this.selectedBarPoint = null;
     const sorted = [...rows].sort((a, b) => (a.year! - b.year!) || (a.month! - b.month!));
     this.barChartLabels = sorted.map((s) => `${this.monthAbbreviations[s.month! - 1]} ${s.year}`);
     const datasets: any[] = [{
@@ -452,11 +465,190 @@ export class GraphsComponent implements OnInit {
       label: 'Submissions',
       backgroundColor: this.barColorPalette[0],
       borderColor: this.barColorPalette[0],
+      rowsForPoints: sorted,
     }];
     if (monthlyTarget != null) {
       datasets.push(this.targetLineDataset(new Array(sorted.length).fill(monthlyTarget)));
     }
+    this.applyBarChartScale(datasets);
     this.barChartData = datasets;
+  }
+
+  // A single bucket far above the rest (e.g. a backlog of historical forms
+  // bulk-synced to the server on one day, all stamped with that sync time
+  // rather than their original dates) would otherwise set the Y-axis max via
+  // Chart.js's own auto-scaling and flatten every other bar to near-zero
+  // height - confirmed directly against a real deployment, where one such
+  // day produced a bucket 2x+ any other month's. Cap the axis just above the
+  // second-highest bucket once the top one is more than 3x it, and surface
+  // the clipped bar's real value via a datalabel so the number itself is
+  // never hidden, only its bar's height.
+  private computeCappedYMax(values: number[]): number | undefined {
+    const sorted = values.filter((v) => v > 0).sort((a, b) => a - b);
+    if (sorted.length < 3) return undefined;
+    const max = sorted[sorted.length - 1];
+    const secondMax = sorted[sorted.length - 2];
+    if (secondMax > 0 && max > secondMax * 3) {
+      return Math.ceil(secondMax * 1.3);
+    }
+    return undefined;
+  }
+
+  private applyBarChartScale(datasets: any[]): void {
+    const allValues = datasets
+      .filter((d) => d.type !== 'line')
+      .flatMap((d) => (d.data as number[]) ?? []);
+    const yMax = this.computeCappedYMax(allValues);
+    this.barChartOptions = {
+      responsive: true,
+      maintainAspectRatio: false,
+      // A click selects the bar and opens a small "View" popover next to the
+      // cursor (same pattern as the VA ID column's copy-id popover) - it
+      // never navigates on its own. Viewing the underlying records is the
+      // separate, explicit action of clicking that popover's View button
+      // (viewSelectedRecords), so a stray click while just reading the chart
+      // can't accidentally take someone to a different page.
+      onClick: (event: any, elements: any[]) => {
+        if (!elements?.length) {
+          this.selectedBarPoint = null;
+          this.viewPopoverOpen = false;
+          return;
+        }
+        this.selectedBarPoint = { datasetIndex: elements[0].datasetIndex, index: elements[0].index };
+        this.openViewPopover(event?.native);
+      },
+      onHover: (event: any, elements: any[]) => {
+        if (event?.native?.target) {
+          (event.native.target as HTMLElement).style.cursor = elements?.length ? 'pointer' : 'default';
+        }
+      },
+      plugins: {
+        legend: { display: true, position: 'bottom', align: 'center', fullSize: true, maxHeight: 100 },
+        datalabels: {
+          display: (context: any) =>
+            yMax != null && (context.dataset.data[context.dataIndex] ?? 0) > yMax,
+          formatter: (value: number) => value.toLocaleString(),
+          anchor: 'end',
+          align: 'end',
+          offset: 4,
+          color: '#111827',
+          font: { weight: 'bold', size: 11 },
+        },
+        tooltip: {
+          callbacks: {
+            label: (context: any) =>
+              `${context.dataset.label}: ${(context.parsed?.y ?? context.raw ?? 0).toLocaleString()} submissions`,
+            afterBody: (items: any[]) => this.buildSubmissionTooltipDetail(items),
+          },
+        },
+      },
+      ...(yMax != null ? { scales: { y: { max: yMax } } } : {}),
+    } as ChartOptions;
+  }
+
+  // Row-level who/when/where context for the hovered bar - this is an M&E
+  // tool, so an anomalous bucket (a bulk-sync spike, an implausible date)
+  // is meant to be investigated, not hidden; the dashboard's job is to
+  // surface it clearly enough that a data manager notices and can drill in.
+  private buildSubmissionTooltipDetail(items: any[]): string[] {
+    const barItem = items?.find((i) => i.dataset?.type !== 'line');
+    const row: MonthlySubmission | undefined = barItem?.dataset?.rowsForPoints?.[barItem.dataIndex];
+    if (!row) return [];
+    const lines: string[] = [];
+    if (row.date_min && row.date_max) {
+      const min = new Date(row.date_min).toLocaleDateString();
+      const max = new Date(row.date_max).toLocaleDateString();
+      lines.push(min === max ? `Date: ${min}` : `Date range: ${min} - ${max}`);
+    }
+    if (row.top_regions?.length) {
+      lines.push('Top regions: ' + row.top_regions.map((r) => `${r.name} (${r.count})`).join(', '));
+    }
+    if (row.top_interviewers?.length) {
+      lines.push('Top interviewers: ' + row.top_interviewers.map((r) => `${r.name} (${r.count})`).join(', '));
+    }
+    lines.push('Click bar for options');
+    return lines;
+  }
+
+  // Selection state for the Monthly Submission chart, set by a bar click
+  // (see applyBarChartScale's onClick). Drives the small "View" popover
+  // below - the same click-to-open-a-small-popover pattern as the VA ID
+  // column's copy-id popover (CopyableIdComponent), rather than a
+  // right-click context menu.
+  selectedBarPoint: { datasetIndex: number; index: number } | null = null;
+  viewPopoverOpen = false;
+  viewPopoverPosition: { top: number; left: number } = { top: 0, left: 0 };
+
+  private getSelectedSubmissionRow(): MonthlySubmission | undefined {
+    if (!this.selectedBarPoint) return undefined;
+    const dataset = this.barChartData[this.selectedBarPoint.datasetIndex] as any;
+    return dataset?.rowsForPoints?.[this.selectedBarPoint.index];
+  }
+
+  // Positions the popover next to the click, flipping above the cursor when
+  // there isn't enough room below - same approach as CopyableIdComponent's
+  // own popover, scaled to this one's smaller single-button footprint.
+  private openViewPopover(nativeEvent?: MouseEvent): void {
+    if (!nativeEvent) {
+      this.viewPopoverOpen = false;
+      return;
+    }
+    const POPOVER_HEIGHT_ESTIMATE = 48;
+    const spaceBelow = window.innerHeight - nativeEvent.clientY;
+    this.viewPopoverPosition = {
+      top: spaceBelow < POPOVER_HEIGHT_ESTIMATE
+        ? Math.max(8, nativeEvent.clientY - 8 - POPOVER_HEIGHT_ESTIMATE)
+        : nativeEvent.clientY + 8,
+      left: Math.min(nativeEvent.clientX, Math.max(8, window.innerWidth - 140)),
+    };
+    this.viewPopoverOpen = true;
+  }
+
+  // Closes the popover on any click outside of it - except clicks on the
+  // chart's own canvas, which are what opens/moves it in the first place
+  // (applyBarChartScale's onClick already runs for that same click, earlier
+  // in the bubble phase, before this document-level listener sees it).
+  @HostListener('document:click', ['$event'])
+  onDocumentClick(event: MouseEvent): void {
+    if (!this.viewPopoverOpen) return;
+    const path = event.composedPath() as HTMLElement[];
+    const insidePopover = path.some((el) => el?.classList?.contains?.('monthly-submissions-view-popover'));
+    const onCanvas = path.some((el) => el?.tagName === 'CANVAS');
+    if (!insidePopover && !onCanvas) this.viewPopoverOpen = false;
+  }
+
+  @HostListener('window:scroll')
+  onWindowScroll(): void {
+    this.viewPopoverOpen = false;
+  }
+
+  // The explicit "View" action (the popover's button) - the only thing that
+  // navigates away from the dashboard. Passed as route query params, not a
+  // direct FilterService write: VaFiltersComponent (embedded at the top of
+  // the records page) unconditionally resets the shared filter to blank on
+  // every one of its own mounts, which would otherwise race with and wipe
+  // out a value set here before the records page finishes initializing -
+  // see VaFiltersComponent.ngOnInit, which now reads these same query
+  // params instead of blindly resetting when they're present.
+  viewSelectedRecords(): void {
+    this.viewPopoverOpen = false;
+    const row = this.getSelectedSubmissionRow();
+    if (!row || row.year == null || row.month == null) return;
+    const startDate = new Date(Date.UTC(row.year, row.month - 1, 1));
+    const endDate = new Date(Date.UTC(row.year, row.month, 0));
+    const toIsoDate = (d: Date) => d.toISOString().slice(0, 10);
+    this.router.navigate(['/records/table-1'], {
+      // date_type carries over which date field this bucket was grouped
+      // by (Submission Date/Date of Death, from the chart's own view
+      // switcher) - without it, the records page's date range would
+      // silently compare against a different field (interview_date by
+      // default) than the one that actually produced this count.
+      queryParams: {
+        start_date: toIsoDate(startDate),
+        end_date: toIsoDate(endDate),
+        date_type: this.monthlySubmissionsViewMode,
+      },
+    });
   }
 
   private targetLineDataset(data: number[]) {
@@ -475,9 +667,24 @@ export class GraphsComponent implements OnInit {
     };
   }
 
+  // Cancels whichever of this loader's own previous requests is still in
+  // flight before starting a new one - without this, a rapid double-fire of
+  // the filterData effect (e.g. landing on the dashboard right after the
+  // Monthly Submission chart's View action: one effect run with the
+  // just-navigated-from page's leftover filter, immediately followed by
+  // another once VaFiltersComponent resets it to blank) sends two requests
+  // with different filters, and whichever happens to resolve LAST wins -
+  // not necessarily the latest one requested. An unfiltered query over the
+  // whole dataset is typically slower than a narrow date-filtered one, so
+  // in practice the stale filtered response tends to win, leaving the
+  // dashboard "stuck" showing a filtered count after returning to it.
+  private statisticsSub?: Subscription;
+  private monthlySubmissionsSub?: Subscription;
+
   loadStatistics() {
     this.isLoading = true;
-    this.chartsService
+    this.statisticsSub?.unsubscribe();
+    this.statisticsSub = this.chartsService
       .getChartfetchStatistics(
         this.filterData.start_date,
         this.filterData.end_date,
@@ -529,7 +736,8 @@ export class GraphsComponent implements OnInit {
 
   loadMonthlySubmissionsChart(): void {
     this.isMonthlySubmissionsLoading = true;
-    this.chartsService
+    this.monthlySubmissionsSub?.unsubscribe();
+    this.monthlySubmissionsSub = this.chartsService
       .getChartfetchStatistics(
         this.filterData.start_date,
         this.filterData.end_date,

@@ -1,8 +1,8 @@
-import { Component, EventEmitter, Input, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { ChangeDetectorRef, Component, EventEmitter, Input, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import { FilterService } from '../../../services/filter.service';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
-import { DatePipe } from '@angular/common';
 import { SharedModule } from '../../../shared.module';
 import { CustomDropdownComponent } from '../../../components/custom-dropdown/custom-dropdown.component';
 import { UsersService } from 'app/modules/settings/services/users.service';
@@ -43,8 +43,16 @@ export class VaFiltersComponent implements OnInit {
   @Input() autoApplyLocation = false;
 
   selectedDateType?: string = 'death_date';
-  startDate?: Date;
-  endDate?: Date;
+  // Plain "yyyy-MM-dd" strings, not Date objects - a native <input type="date">
+  // only ever round-trips that exact string format through its value property;
+  // assigning it a genuine Date object (as applyFilterFromQueryParams used to)
+  // gets silently coerced via Date.toString() into something like "Wed Apr 01
+  // 2026 ...", which the browser treats as an invalid date and renders blank -
+  // exactly the "filter bar still shows default" symptom the query-param-seeded
+  // flow hit, since the manual Apply flow never had this problem (the picker's
+  // own (change) event already hands ngModel a "yyyy-MM-dd" string).
+  startDate?: string;
+  endDate?: string;
   // A user can now filter by a combination of places spanning several admin
   // levels at once (e.g. one region OR one ward elsewhere), matching how
   // access_limit restrictions work.
@@ -79,13 +87,47 @@ export class VaFiltersComponent implements OnInit {
     private filterService: FilterService,
     private usersService: UsersService,
     private settingConfigService: SettingConfigService,
-    private datePipe: DatePipe,
-    private listRecordsService: ListRecordsService
+    private listRecordsService: ListRecordsService,
+    private route: ActivatedRoute,
+    private cdr: ChangeDetectorRef
   ) { }
 
   ngOnInit(): void {
-    this.resetFilterData();
+    // A navigation can arrive with an explicit date-range intent (e.g. the
+    // dashboard's Monthly Submission chart's "View" action, which carries
+    // start_date/end_date as query params) - in that case, seed the filter
+    // from it instead of blindly resetting to blank, so the page a data
+    // manager lands on actually reflects what they clicked through to see.
+    const params = this.route.snapshot.queryParamMap;
+    const startParam = params.get('start_date');
+    const endParam = params.get('end_date');
+    const dateTypeParam = params.get('date_type');
+    if (startParam || endParam) {
+      this.applyFilterFromQueryParams(startParam, endParam, dateTypeParam);
+    } else {
+      this.resetFilterData();
+    }
     this.initLocationAccess();
+  }
+
+  private applyFilterFromQueryParams(startParam: string | null, endParam: string | null, dateTypeParam: string | null): void {
+    // start_date/end_date already arrive as "yyyy-MM-dd" - exactly what the
+    // <input type="date"> underneath needs, no Date object required (see the
+    // comment on the startDate/endDate fields above).
+    this.startDate = startParam ?? undefined;
+    this.endDate = endParam ?? undefined;
+    // Falls back to this component's own default (Date of Death) rather than
+    // leaving it unset, since the backend's date-range filter always
+    // compares against SOME date field (interview_date when none is given)
+    // - the dropdown should show whichever field actually got used.
+    this.selectedDateType = dateTypeParam ?? this.selectedDateType;
+    this.filterService.setFilterData({
+      start_date: startParam ?? undefined,
+      end_date: endParam ?? undefined,
+      locations: [],
+      date_type: this.selectedDateType,
+      ccva_graph_db_source: true,
+    });
   }
 
   dateTypeOptions: { value: string; label: string }[] = [
@@ -188,20 +230,29 @@ export class VaFiltersComponent implements OnInit {
       }
 
       this.isLoading = false;
+      // Settle this immediately - this whole callback runs off an HTTP
+      // response, which doesn't itself trigger Angular's change detection in
+      // this app (same reasoning as loadStatistics()/loadRecords() elsewhere
+      // in this codebase). Without this, the *ngIf="!isLoading" filter
+      // section - along with the startDate/endDate/selectedDateType already
+      // seeded from query params in ngOnInit - stays stuck on whatever was
+      // last rendered (typically the loading spinner, hiding the filter
+      // fields entirely) until some unrelated template event elsewhere in
+      // the app happens to trigger a check.
+      this.cdr.detectChanges();
     });
   }
 
   applyFilters(): void {
     this.closeDropdown.emit();
-    const formattedStartDate = this.startDate
-      ? this.datePipe.transform(this.startDate, 'yyyy-MM-dd')?.toString()
-      : undefined;
-    const formattedEndDate = this.endDate
-      ? this.datePipe.transform(this.endDate, 'yyyy-MM-dd')?.toString()
-      : undefined;
+    // startDate/endDate are already "yyyy-MM-dd" straight from the native
+    // date input - no DatePipe round-trip needed (and safer: DatePipe parses
+    // a date-only string as UTC midnight, then formats in the browser's
+    // local timezone, which can shift the date by a day in negative-UTC-
+    // offset timezones).
     const filterData = {
-      start_date: formattedStartDate,
-      end_date: formattedEndDate,
+      start_date: this.startDate || undefined,
+      end_date: this.endDate || undefined,
       locations: this.selectedLocations,
       date_type: this.selectedDateType,
       ccva_graph_db_source: true,

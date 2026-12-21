@@ -1,6 +1,7 @@
 import { effect, inject, Input, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { Component } from '@angular/core';
 import { ChartOptions, ChartType, ChartDataset } from 'chart.js'; // Import NgChartsModule for Chart.js integration
+import { Subscription } from 'rxjs';
 import { CcvaService } from '../../../ccva/services/ccva.service';
 import { FilterService } from '../../../../shared/services/filter.service';
 import { LocationSelection } from 'app/shared/components/location-tree-select/location-tree-select.component';
@@ -115,9 +116,18 @@ export class CcvaDashboardGraphsComponent implements OnInit {
     this.filterService = inject(FilterService);
     this.setupEffect();
   }
+  // Cancels a still-in-flight previous request before starting a new one -
+  // otherwise two rapid filterData changes (e.g. the dashboard's filter
+  // getting reset right after navigating back to it) can race, and
+  // whichever response happens to resolve last wins even if it was
+  // requested first - see the matching comment on graphs.component.ts's
+  // loadStatistics().
+  private graphDataSub?: Subscription;
+
   loadGraphData() {
     this.isLoading = true;
-    this.ccvaService
+    this.graphDataSub?.unsubscribe();
+    this.graphDataSub = this.ccvaService
       .get_ccva_Results(
         '',
         null,

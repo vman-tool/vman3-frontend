@@ -9,6 +9,7 @@ import {
   ChangeDetectionStrategy
 } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
+import { Subscription } from 'rxjs';
 import { ChartDataset, ChartOptions } from 'chart.js';
 import { MatDialog, MatDialogConfig } from '@angular/material/dialog';
 import { ListRecordsService } from '../../services/list-records/list-records.service';
@@ -53,6 +54,11 @@ export class ListRecordsComponent implements OnInit {
   limit: number = 10;
   paging?: boolean;
   totalRecords: number = 0;
+  // Unfiltered count of every record in the dataset, regardless of the
+  // active search/filter/date-range - fetched once (see
+  // loadGrandTotalRecords()) so the "X of Y" count below doesn't need a
+  // dedicated backend endpoint. null until that first fetch resolves.
+  grandTotalRecords: number | null = null;
   message: string = '';
   error: string | null = null;
   locationLevel1Label: string = 'Region';
@@ -75,10 +81,11 @@ export class ListRecordsComponent implements OnInit {
     { value: 'location_level2', label: 'District' },
     { value: 'interviewer_name', label: 'Interviewer' },
   ];
-  filterData: { locations: LocationSelection[]; startDate?: string; endDate?: string } = {
+  filterData: { locations: LocationSelection[]; startDate?: string; endDate?: string; dateType?: string } = {
     locations: [],
     startDate: undefined,
     endDate: undefined,
+    dateType: undefined,
   };
 
   // Broad/Major/Specific Cause + Algorithm - denormalized from whichever
@@ -198,7 +205,21 @@ export class ListRecordsComponent implements OnInit {
   }
   setupEffect() {
     effect(() => {
-      this.filterData = this.filterService.filterData();
+      // FilterService's signal uses snake_case (start_date/end_date/
+      // date_type) - this component's own filterData has always used
+      // camelCase, so assigning the signal's value directly here silently
+      // produced an object with no startDate/endDate/dateType properties at
+      // all (TS let it through since they're optional, but the names never
+      // matched at runtime). Every date-range filter on this page - from
+      // the dashboard's "View" action AND this page's own Apply button -
+      // was a no-op as a result; mapping the fields explicitly is the fix.
+      const data = this.filterService.filterData();
+      this.filterData = {
+        locations: data.locations,
+        startDate: data.start_date,
+        endDate: data.end_date,
+        dateType: data.date_type,
+      };
       this.loadForCurrentView();
     });
   }
@@ -209,9 +230,34 @@ export class ListRecordsComponent implements OnInit {
     this.loadSettingsLabels();
     this.loadCcvaFilterOptions();
     this.loadForCurrentView();
+    this.loadGrandTotalRecords();
     if (this.mode === 'dqa') {
       this.loadDqaAnalyticsStatus();
     }
+  }
+
+  // True whenever the current view is narrowed below the full dataset -
+  // search, Filter By/Value, or the global date/location filter (va-filters)
+  // - drives the "Showing X of Y records" count in the template.
+  get isFilterActive(): boolean {
+    return !!(
+      this.filterData.startDate ||
+      this.filterData.endDate ||
+      (this.filterData.locations && this.filterData.locations.length > 0) ||
+      this.searchBy !== 'none' ||
+      this.filterBy !== 'none'
+    );
+  }
+
+  // One-off, unfiltered count of the whole dataset - fetched once on load
+  // rather than on every filter change, since it never changes with the
+  // active filter (only `totalRecords` does). Reuses getRecordsData() with
+  // no filter args and limit=1 purely to read response.total, rather than
+  // adding a dedicated backend endpoint for a single number.
+  private loadGrandTotalRecords(): void {
+    this.listRecordsService.getRecordsData(1, 1).subscribe({
+      next: (response) => { this.grandTotalRecords = response.total; },
+    });
   }
 
   // Builds the Filter By/Group By dimensions for the active mode -
@@ -344,9 +390,26 @@ export class ListRecordsComponent implements OnInit {
     this.loadForCurrentView();
   }
 
+  // Each of this page's 3 loaders cancels its own previous in-flight
+  // request before starting a new one. ngOnInit() calls loadForCurrentView()
+  // directly AND the filterData effect (set up in the constructor, which
+  // always runs at least once on creation) calls it again shortly after -
+  // on first landing on this page, the first call fires with this
+  // component's still-blank initial filterData (before the effect has had a
+  // chance to read FilterService's real value, e.g. one seeded by the
+  // dashboard's "View" action), the second with the real one. An unfiltered
+  // query is typically slower than a narrow filtered one, so without
+  // cancellation the first (wrong, unfiltered) response can resolve AFTER
+  // the second and silently win - exactly the "always shows the full
+  // dataset" symptom this was shipped to fix in the first place.
+  private groupedRecordsSub?: Subscription;
+  private mapPointsSub?: Subscription;
+  private recordsSub?: Subscription;
+
   loadGroupedRecords(): void {
     this.isLoadingGrouped = true;
-    this.listRecordsService
+    this.groupedRecordsSub?.unsubscribe();
+    this.groupedRecordsSub = this.listRecordsService
       .getGroupedRecords(
         this.groupBy,
         this.filterData.startDate,
@@ -355,7 +418,8 @@ export class ListRecordsComponent implements OnInit {
         this.searchBy,
         this.searchValue,
         this.filterBy !== 'none' ? this.filterBy : undefined,
-        this.filterBy !== 'none' ? this.filterValue || undefined : undefined
+        this.filterBy !== 'none' ? this.filterValue || undefined : undefined,
+        this.filterData.dateType
       )
       .subscribe({
         next: (response: any) => {
@@ -377,7 +441,8 @@ export class ListRecordsComponent implements OnInit {
 
   loadMapPoints(): void {
     this.isLoadingMap = true;
-    this.listRecordsService
+    this.mapPointsSub?.unsubscribe();
+    this.mapPointsSub = this.listRecordsService
       .getTableMapPoints(
         this.filterData.startDate,
         this.filterData.endDate,
@@ -385,7 +450,8 @@ export class ListRecordsComponent implements OnInit {
         this.searchBy,
         this.searchValue,
         this.filterBy !== 'none' ? this.filterBy : undefined,
-        this.filterBy !== 'none' ? this.filterValue || undefined : undefined
+        this.filterBy !== 'none' ? this.filterValue || undefined : undefined,
+        this.filterData.dateType
       )
       .subscribe({
         next: (response: any) => {
@@ -577,7 +643,8 @@ export class ListRecordsComponent implements OnInit {
     // eslint-disable-next-line no-console
     console.log('loadRecords called', { page: this.pageNumber, limit: this.limit, searchBy: this.searchBy, searchValue: this.searchValue });
     this.isLoading = true;
-    this.listRecordsService
+    this.recordsSub?.unsubscribe();
+    this.recordsSub = this.listRecordsService
       .getRecordsData(
         this.pageNumber ? this.pageNumber : 1,
         this.limit,
@@ -589,7 +656,8 @@ export class ListRecordsComponent implements OnInit {
         this.sortColumn || undefined,
         this.sortDirection,
         this.filterBy !== 'none' ? this.filterBy : undefined,
-        this.filterBy !== 'none' ? this.filterValue || undefined : undefined
+        this.filterBy !== 'none' ? this.filterValue || undefined : undefined,
+        this.filterData.dateType
       )
       .subscribe({
         next: (response) => {
