@@ -9,6 +9,7 @@ import {
   ChangeDetectionStrategy
 } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
+import { Subscription } from 'rxjs';
 import { ChartDataset, ChartOptions } from 'chart.js';
 import { MatDialog, MatDialogConfig } from '@angular/material/dialog';
 import { ListRecordsService } from '../../services/list-records/list-records.service';
@@ -389,9 +390,26 @@ export class ListRecordsComponent implements OnInit {
     this.loadForCurrentView();
   }
 
+  // Each of this page's 3 loaders cancels its own previous in-flight
+  // request before starting a new one. ngOnInit() calls loadForCurrentView()
+  // directly AND the filterData effect (set up in the constructor, which
+  // always runs at least once on creation) calls it again shortly after -
+  // on first landing on this page, the first call fires with this
+  // component's still-blank initial filterData (before the effect has had a
+  // chance to read FilterService's real value, e.g. one seeded by the
+  // dashboard's "View" action), the second with the real one. An unfiltered
+  // query is typically slower than a narrow filtered one, so without
+  // cancellation the first (wrong, unfiltered) response can resolve AFTER
+  // the second and silently win - exactly the "always shows the full
+  // dataset" symptom this was shipped to fix in the first place.
+  private groupedRecordsSub?: Subscription;
+  private mapPointsSub?: Subscription;
+  private recordsSub?: Subscription;
+
   loadGroupedRecords(): void {
     this.isLoadingGrouped = true;
-    this.listRecordsService
+    this.groupedRecordsSub?.unsubscribe();
+    this.groupedRecordsSub = this.listRecordsService
       .getGroupedRecords(
         this.groupBy,
         this.filterData.startDate,
@@ -423,7 +441,8 @@ export class ListRecordsComponent implements OnInit {
 
   loadMapPoints(): void {
     this.isLoadingMap = true;
-    this.listRecordsService
+    this.mapPointsSub?.unsubscribe();
+    this.mapPointsSub = this.listRecordsService
       .getTableMapPoints(
         this.filterData.startDate,
         this.filterData.endDate,
@@ -624,7 +643,8 @@ export class ListRecordsComponent implements OnInit {
     // eslint-disable-next-line no-console
     console.log('loadRecords called', { page: this.pageNumber, limit: this.limit, searchBy: this.searchBy, searchValue: this.searchValue });
     this.isLoading = true;
-    this.listRecordsService
+    this.recordsSub?.unsubscribe();
+    this.recordsSub = this.listRecordsService
       .getRecordsData(
         this.pageNumber ? this.pageNumber : 1,
         this.limit,
