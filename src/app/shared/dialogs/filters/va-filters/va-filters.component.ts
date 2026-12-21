@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { ChangeDetectorRef, Component, EventEmitter, Input, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { FilterService } from '../../../services/filter.service';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
@@ -88,7 +88,8 @@ export class VaFiltersComponent implements OnInit {
     private usersService: UsersService,
     private settingConfigService: SettingConfigService,
     private listRecordsService: ListRecordsService,
-    private route: ActivatedRoute
+    private route: ActivatedRoute,
+    private cdr: ChangeDetectorRef
   ) { }
 
   ngOnInit(): void {
@@ -229,6 +230,16 @@ export class VaFiltersComponent implements OnInit {
       }
 
       this.isLoading = false;
+      // Settle this immediately - this whole callback runs off an HTTP
+      // response, which doesn't itself trigger Angular's change detection in
+      // this app (same reasoning as loadStatistics()/loadRecords() elsewhere
+      // in this codebase). Without this, the *ngIf="!isLoading" filter
+      // section - along with the startDate/endDate/selectedDateType already
+      // seeded from query params in ngOnInit - stays stuck on whatever was
+      // last rendered (typically the loading spinner, hiding the filter
+      // fields entirely) until some unrelated template event elsewhere in
+      // the app happens to trigger a check.
+      this.cdr.detectChanges();
     });
   }
 
