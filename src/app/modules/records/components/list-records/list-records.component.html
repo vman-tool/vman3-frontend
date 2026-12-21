@@ -9,7 +9,7 @@
        its own caption). -->
   <div class="px-4 -mt-2 mb-2 text-sm text-gray-600" *ngIf="vizType === 'table' && groupBy === 'none'">
     <span *ngIf="isFilterActive">
-      Showing <strong>{{ totalRecords | number }}</strong> of {{ grandTotalRecords != null ? (grandTotalRecords | number) : '…' }} total records
+      Filtered <strong>{{ totalRecords | number }}</strong> records out of {{ grandTotalRecords != null ? (grandTotalRecords | number) : '…' }} records
     </span>
     <span *ngIf="!isFilterActive">
       {{ totalRecords | number }} record{{ totalRecords === 1 ? '' : 's' }}

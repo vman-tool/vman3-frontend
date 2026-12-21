@@ -80,10 +80,11 @@ export class ListRecordsComponent implements OnInit {
     { value: 'location_level2', label: 'District' },
     { value: 'interviewer_name', label: 'Interviewer' },
   ];
-  filterData: { locations: LocationSelection[]; startDate?: string; endDate?: string } = {
+  filterData: { locations: LocationSelection[]; startDate?: string; endDate?: string; dateType?: string } = {
     locations: [],
     startDate: undefined,
     endDate: undefined,
+    dateType: undefined,
   };
 
   // Broad/Major/Specific Cause + Algorithm - denormalized from whichever
@@ -203,7 +204,21 @@ export class ListRecordsComponent implements OnInit {
   }
   setupEffect() {
     effect(() => {
-      this.filterData = this.filterService.filterData();
+      // FilterService's signal uses snake_case (start_date/end_date/
+      // date_type) - this component's own filterData has always used
+      // camelCase, so assigning the signal's value directly here silently
+      // produced an object with no startDate/endDate/dateType properties at
+      // all (TS let it through since they're optional, but the names never
+      // matched at runtime). Every date-range filter on this page - from
+      // the dashboard's "View" action AND this page's own Apply button -
+      // was a no-op as a result; mapping the fields explicitly is the fix.
+      const data = this.filterService.filterData();
+      this.filterData = {
+        locations: data.locations,
+        startDate: data.start_date,
+        endDate: data.end_date,
+        dateType: data.date_type,
+      };
       this.loadForCurrentView();
     });
   }
@@ -385,7 +400,8 @@ export class ListRecordsComponent implements OnInit {
         this.searchBy,
         this.searchValue,
         this.filterBy !== 'none' ? this.filterBy : undefined,
-        this.filterBy !== 'none' ? this.filterValue || undefined : undefined
+        this.filterBy !== 'none' ? this.filterValue || undefined : undefined,
+        this.filterData.dateType
       )
       .subscribe({
         next: (response: any) => {
@@ -415,7 +431,8 @@ export class ListRecordsComponent implements OnInit {
         this.searchBy,
         this.searchValue,
         this.filterBy !== 'none' ? this.filterBy : undefined,
-        this.filterBy !== 'none' ? this.filterValue || undefined : undefined
+        this.filterBy !== 'none' ? this.filterValue || undefined : undefined,
+        this.filterData.dateType
       )
       .subscribe({
         next: (response: any) => {
@@ -619,7 +636,8 @@ export class ListRecordsComponent implements OnInit {
         this.sortColumn || undefined,
         this.sortDirection,
         this.filterBy !== 'none' ? this.filterBy : undefined,
-        this.filterBy !== 'none' ? this.filterValue || undefined : undefined
+        this.filterBy !== 'none' ? this.filterValue || undefined : undefined,
+        this.filterData.dateType
       )
       .subscribe({
         next: (response) => {

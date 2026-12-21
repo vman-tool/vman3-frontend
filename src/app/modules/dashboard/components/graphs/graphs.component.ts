@@ -638,7 +638,16 @@ export class GraphsComponent implements OnInit {
     const endDate = new Date(Date.UTC(row.year, row.month, 0));
     const toIsoDate = (d: Date) => d.toISOString().slice(0, 10);
     this.router.navigate(['/records/table-1'], {
-      queryParams: { start_date: toIsoDate(startDate), end_date: toIsoDate(endDate) },
+      // date_type carries over which date field this bucket was grouped
+      // by (Submission Date/Date of Death, from the chart's own view
+      // switcher) - without it, the records page's date range would
+      // silently compare against a different field (interview_date by
+      // default) than the one that actually produced this count.
+      queryParams: {
+        start_date: toIsoDate(startDate),
+        end_date: toIsoDate(endDate),
+        date_type: this.monthlySubmissionsViewMode,
+      },
     });
   }
 
