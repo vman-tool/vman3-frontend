@@ -53,6 +53,11 @@ export class ListRecordsComponent implements OnInit {
   limit: number = 10;
   paging?: boolean;
   totalRecords: number = 0;
+  // Unfiltered count of every record in the dataset, regardless of the
+  // active search/filter/date-range - fetched once (see
+  // loadGrandTotalRecords()) so the "X of Y" count below doesn't need a
+  // dedicated backend endpoint. null until that first fetch resolves.
+  grandTotalRecords: number | null = null;
   message: string = '';
   error: string | null = null;
   locationLevel1Label: string = 'Region';
@@ -209,9 +214,34 @@ export class ListRecordsComponent implements OnInit {
     this.loadSettingsLabels();
     this.loadCcvaFilterOptions();
     this.loadForCurrentView();
+    this.loadGrandTotalRecords();
     if (this.mode === 'dqa') {
       this.loadDqaAnalyticsStatus();
     }
+  }
+
+  // True whenever the current view is narrowed below the full dataset -
+  // search, Filter By/Value, or the global date/location filter (va-filters)
+  // - drives the "Showing X of Y records" count in the template.
+  get isFilterActive(): boolean {
+    return !!(
+      this.filterData.startDate ||
+      this.filterData.endDate ||
+      (this.filterData.locations && this.filterData.locations.length > 0) ||
+      this.searchBy !== 'none' ||
+      this.filterBy !== 'none'
+    );
+  }
+
+  // One-off, unfiltered count of the whole dataset - fetched once on load
+  // rather than on every filter change, since it never changes with the
+  // active filter (only `totalRecords` does). Reuses getRecordsData() with
+  // no filter args and limit=1 purely to read response.total, rather than
+  // adding a dedicated backend endpoint for a single number.
+  private loadGrandTotalRecords(): void {
+    this.listRecordsService.getRecordsData(1, 1).subscribe({
+      next: (response) => { this.grandTotalRecords = response.total; },
+    });
   }
 
   // Builds the Filter By/Group By dimensions for the active mode -
