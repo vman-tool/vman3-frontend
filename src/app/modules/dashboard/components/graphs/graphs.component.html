@@ -112,24 +112,21 @@
       <div *ngIf="isMonthlySubmissionsLoading" class="absolute inset-0 flex items-center justify-center bg-white/60 z-10">
         <div class="h-5 w-5 rounded-full border-2 border-gray-200 border-t-blue-500 animate-spin"></div>
       </div>
-      <canvas baseChart #monthlySubmissionsChart="base-chart" [datasets]="barChartData" [labels]="barChartLabels"
-        [options]="barChartOptions" [legend]="barChartLegend" [type]="barChartType"
-        (contextmenu)="onBarChartContextMenu($event, monthlySubmissionsChart)">
+      <canvas baseChart [datasets]="barChartData" [labels]="barChartLabels"
+        [options]="barChartOptions" [legend]="barChartLegend" [type]="barChartType">
       </canvas>
-      <!-- Invisible, positioned at the right-click location purely to anchor
-           mat-menu there - Angular Material's documented way to get a
-           free-floating context menu rather than one tied to a visible
-           trigger element. -->
-      <div style="visibility: hidden; position: fixed;"
-        [style.left.px]="contextMenuPosition.x" [style.top.px]="contextMenuPosition.y"
-        [matMenuTriggerFor]="monthlySubmissionsContextMenu">
-      </div>
-      <mat-menu #monthlySubmissionsContextMenu="matMenu">
-        <button mat-menu-item class="hover:text-blue-700 hover:cursor-pointer" (click)="viewSelectedRecords()">
-          <i class="ph-eye text-2xl mr-3"></i>
-          <span class="relative bottom-[7px]">View</span>
+      <!-- Small "View" popover next to the clicked bar - same pattern as
+           CopyableIdComponent's copy-id popover on the VA ID column, rather
+           than a right-click context menu. -->
+      <div *ngIf="viewPopoverOpen"
+        class="monthly-submissions-view-popover fixed z-50 py-1.5 px-2 bg-white border border-gray-200 rounded-lg shadow-xl text-xs"
+        [style.top.px]="viewPopoverPosition.top" [style.left.px]="viewPopoverPosition.left">
+        <button type="button" (click)="viewSelectedRecords()"
+          class="flex items-center gap-1.5 text-blue-600 hover:text-blue-800 font-medium whitespace-nowrap">
+          <i class="ph-eye text-base"></i>
+          View
         </button>
-      </mat-menu>
+      </div>
     </div>
   </div>
 

@@ -1,7 +1,7 @@
 import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Router } from '@angular/router';
-import { Observable, catchError, lastValueFrom, map, mergeMap, of, tap, throwError } from 'rxjs';
+import { Observable, catchError, lastValueFrom, map, mergeMap, of, shareReplay, tap, throwError } from 'rxjs';
 import { ConfigService } from 'app/app.service';
 import { ErrorEmitters } from 'app/core/emitters/error.emitters';
 import { AuthEmitters } from 'app/core/emitters/auth.emitters';
@@ -133,32 +133,50 @@ export class AuthService {
     )
   }
 
-   getUserPrivileges(): Observable<any> {
+  // Several hasPrivilege() checks (the sidebar alone fires 8, one per menu
+  // item, every page load) all land here at once on a cold cache - without
+  // sharing, each would open its own identical GET /users/user-roles
+  // request, competing for the browser's small per-origin connection pool
+  // against whatever else is loading at the same time (e.g. the dashboard's
+  // own API calls) and adding several seconds of pure queuing delay for no
+  // reason, since they all want the exact same response. userPrivileges$
+  // caches the in-flight request itself (shareReplay(1)) so concurrent
+  // callers share one HTTP round trip; it's cleared once that round trip
+  // settles, since by then the result lives in localStorage/cachedPrivileges
+  // (the real cache) and the next call takes the `cached` branch above.
+  private userPrivileges$?: Observable<string[]>;
+
+  getUserPrivileges(): Observable<any> {
     const cached = localStorage.getItem(this.cacheKey);
     if (cached) {
       this.cachedPrivileges = JSON.parse(cached);
       return of(this.cachedPrivileges);
     }
-    
-    return this.http!.get(`${this.configService.API_URL}/users/user-roles`).pipe(
-      map((response: any) => {
-        if(response?.data){
-          localStorage.removeItem(this.cacheKey)
-          for(const role of response?.data?.roles) {
-            this.cachedPrivileges = [
-              ...this.cachedPrivileges,
-              ...role?.privileges
-            ]
+
+    if (!this.userPrivileges$) {
+      this.userPrivileges$ = this.http!.get(`${this.configService.API_URL}/users/user-roles`).pipe(
+        map((response: any) => {
+          if(response?.data){
+            localStorage.removeItem(this.cacheKey)
+            for(const role of response?.data?.roles) {
+              this.cachedPrivileges = [
+                ...this.cachedPrivileges,
+                ...role?.privileges
+              ]
+            }
+            localStorage.setItem(this.cacheKey, JSON.stringify(this.cachedPrivileges));
           }
-          localStorage.setItem(this.cacheKey, JSON.stringify(this.cachedPrivileges));
-        }
-        return this.cachedPrivileges;
-      }),
-      catchError((error) => {
-        console.error('Error fetching privileges', error);
-        return of([]);
-      })
-    );
+          return this.cachedPrivileges;
+        }),
+        catchError((error) => {
+          console.error('Error fetching privileges', error);
+          return of([]);
+        }),
+        tap(() => { this.userPrivileges$ = undefined; }),
+        shareReplay(1)
+      );
+    }
+    return this.userPrivileges$;
   }
 
   hasPrivilege(requiredPrivilege: string[]): Observable<boolean> {
