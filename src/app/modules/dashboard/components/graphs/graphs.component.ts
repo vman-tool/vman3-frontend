@@ -480,15 +480,15 @@ export class GraphsComponent implements OnInit {
   // Chart.js's own auto-scaling and flatten every other bar to near-zero
   // height - confirmed directly against a real deployment, where one such
   // day produced a bucket 2x+ any other month's. Cap the axis just above the
-  // second-highest bucket once the top one is more than double it, and
-  // surface the clipped bar's real value via a datalabel so the number
-  // itself is never hidden, only its bar's height.
+  // second-highest bucket once the top one is more than 3x it, and surface
+  // the clipped bar's real value via a datalabel so the number itself is
+  // never hidden, only its bar's height.
   private computeCappedYMax(values: number[]): number | undefined {
     const sorted = values.filter((v) => v > 0).sort((a, b) => a - b);
     if (sorted.length < 3) return undefined;
     const max = sorted[sorted.length - 1];
     const secondMax = sorted[sorted.length - 2];
-    if (secondMax > 0 && max > secondMax * 2) {
+    if (secondMax > 0 && max > secondMax * 3) {
       return Math.ceil(secondMax * 1.3);
     }
     return undefined;
