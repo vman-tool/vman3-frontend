@@ -2,6 +2,7 @@ import {
   Component,
   OnInit,
   ChangeDetectorRef,
+  ViewChild,
   effect,
   inject,
   ChangeDetectionStrategy
@@ -15,6 +16,8 @@ import {
   Point,
 } from 'chart.js';
 import 'chartjs-plugin-datalabels';
+import { BaseChartDirective } from 'ng2-charts';
+import { MatMenuTrigger } from '@angular/material/menu';
 import { ChartsService } from '../../services/charts/charts.service';
 import { MonthlySubmission } from '../../interface';
 import { DataFilterComponent } from '../../../../shared/dialogs/filters/data-filter/data-filter/data-filter.component';
@@ -409,6 +412,7 @@ export class GraphsComponent implements OnInit {
   // Chart.js 4 supports a mixed `type: 'line'` dataset inside a `type: 'bar'`
   // chart natively, so no annotation plugin is needed for this.
   processBarChartData(monthly_submissions: MonthlySubmission[], monthlyTarget?: number | null) {
+    this.selectedBarPoint = null;
     const rows = (monthly_submissions ?? []).filter((s) => s.year !== null && s.month !== null);
     const distinctYears = new Set(rows.map((s) => s.year));
 
@@ -454,6 +458,7 @@ export class GraphsComponent implements OnInit {
   }
 
   private renderChronologicalBarChart(rows: MonthlySubmission[], monthlyTarget?: number | null) {
+    this.selectedBarPoint = null;
     const sorted = [...rows].sort((a, b) => (a.year! - b.year!) || (a.month! - b.month!));
     this.barChartLabels = sorted.map((s) => `${this.monthAbbreviations[s.month! - 1]} ${s.year}`);
     const datasets: any[] = [{
@@ -498,7 +503,17 @@ export class GraphsComponent implements OnInit {
     this.barChartOptions = {
       responsive: true,
       maintainAspectRatio: false,
-      onClick: (_event: any, elements: any[], chart: any) => this.onBarChartClick(elements, chart),
+      // A click only selects a bar (see highlightSelectedBar) - it never
+      // navigates on its own. Viewing the underlying records is a separate,
+      // explicit action via the right-click "View" menu (onBarChartContextMenu
+      // / viewSelectedRecords), so a stray click while just reading the chart
+      // can't accidentally take someone to a different page.
+      onClick: (_event: any, elements: any[]) => {
+        this.selectedBarPoint = elements?.length
+          ? { datasetIndex: elements[0].datasetIndex, index: elements[0].index }
+          : null;
+        this.highlightSelectedBar();
+      },
       onHover: (event: any, elements: any[]) => {
         if (event?.native?.target) {
           (event.native.target as HTMLElement).style.cursor = elements?.length ? 'pointer' : 'default';
@@ -548,25 +563,72 @@ export class GraphsComponent implements OnInit {
     if (row.top_interviewers?.length) {
       lines.push('Top interviewers: ' + row.top_interviewers.map((r) => `${r.name} (${r.count})`).join(', '));
     }
-    lines.push('Click bar to view these records');
+    lines.push('Right-click bar for options');
     return lines;
   }
 
-  private onBarChartClick(elements: any[], chart: any): void {
+  // Selection state for the Monthly Submission chart - set by a left click
+  // (select-only, see applyBarChartScale's onClick) or by a right click
+  // (which selects whatever bar is under the cursor before opening the
+  // context menu, same as a file manager - right-clicking an unselected row
+  // selects it rather than acting on whatever was selected before).
+  selectedBarPoint: { datasetIndex: number; index: number } | null = null;
+  contextMenuPosition = { x: 0, y: 0 };
+  @ViewChild(MatMenuTrigger) contextMenuTrigger?: MatMenuTrigger;
+
+  private getSelectedSubmissionRow(): MonthlySubmission | undefined {
+    if (!this.selectedBarPoint) return undefined;
+    const dataset = this.barChartData[this.selectedBarPoint.datasetIndex] as any;
+    return dataset?.rowsForPoints?.[this.selectedBarPoint.index];
+  }
+
+  // Marks the selected bar with a bold dark outline, leaving its fill color
+  // (which encodes which year/series it belongs to) untouched. Reassigns
+  // barChartData to a new array/objects, matching the pattern applyBarChartScale
+  // already uses - ng2-charts picks up data-reference changes, not mutations.
+  private highlightSelectedBar(): void {
+    this.barChartData = this.barChartData.map((ds: any, dsIndex: number) => {
+      if (ds.type === 'line') return ds;
+      const n = (ds.data as number[]).length;
+      const isSelected = (i: number) =>
+        this.selectedBarPoint?.datasetIndex === dsIndex && this.selectedBarPoint?.index === i;
+      return {
+        ...ds,
+        borderWidth: Array.from({ length: n }, (_, i) => (isSelected(i) ? 3 : 0)),
+        borderColor: Array.from({ length: n }, (_, i) => (isSelected(i) ? '#111827' : ds.backgroundColor)),
+      };
+    });
+  }
+
+  onBarChartContextMenu(event: MouseEvent, chartRef: BaseChartDirective): void {
+    event.preventDefault();
+    const chart = chartRef?.chart;
+    if (!chart) return;
+    const elements = chart.getElementsAtEventForMode(event as any, 'nearest', { intersect: true }, false);
     if (!elements?.length) return;
-    const el = elements[0];
-    const dataset = chart.data.datasets[el.datasetIndex];
-    const row: MonthlySubmission | undefined = dataset?.rowsForPoints?.[el.index];
+    this.selectedBarPoint = { datasetIndex: elements[0].datasetIndex, index: elements[0].index };
+    this.highlightSelectedBar();
+    this.contextMenuPosition = { x: event.clientX, y: event.clientY };
+    this.contextMenuTrigger?.openMenu();
+  }
+
+  // The explicit "View" action (right-click menu) - the only thing that
+  // navigates away from the dashboard. Passed as route query params, not a
+  // direct FilterService write: VaFiltersComponent (embedded at the top of
+  // the records page) unconditionally resets the shared filter to blank on
+  // every one of its own mounts, which would otherwise race with and wipe
+  // out a value set here before the records page finishes initializing -
+  // see VaFiltersComponent.ngOnInit, which now reads these same query
+  // params instead of blindly resetting when they're present.
+  viewSelectedRecords(): void {
+    const row = this.getSelectedSubmissionRow();
     if (!row || row.year == null || row.month == null) return;
     const startDate = new Date(Date.UTC(row.year, row.month - 1, 1));
     const endDate = new Date(Date.UTC(row.year, row.month, 0));
     const toIsoDate = (d: Date) => d.toISOString().slice(0, 10);
-    this.filterService.setFilterData({
-      ...this.filterService.filterData(),
-      start_date: toIsoDate(startDate),
-      end_date: toIsoDate(endDate),
+    this.router.navigate(['/records/table-1'], {
+      queryParams: { start_date: toIsoDate(startDate), end_date: toIsoDate(endDate) },
     });
-    this.router.navigate(['/records/table-1']);
   }
 
   private targetLineDataset(data: number[]) {

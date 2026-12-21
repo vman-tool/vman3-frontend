@@ -1,4 +1,5 @@
 import { Component, EventEmitter, Input, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import { FilterService } from '../../../services/filter.service';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
@@ -80,12 +81,44 @@ export class VaFiltersComponent implements OnInit {
     private usersService: UsersService,
     private settingConfigService: SettingConfigService,
     private datePipe: DatePipe,
-    private listRecordsService: ListRecordsService
+    private listRecordsService: ListRecordsService,
+    private route: ActivatedRoute
   ) { }
 
   ngOnInit(): void {
-    this.resetFilterData();
+    // A navigation can arrive with an explicit date-range intent (e.g. the
+    // dashboard's Monthly Submission chart's "View" action, which carries
+    // start_date/end_date as query params) - in that case, seed the filter
+    // from it instead of blindly resetting to blank, so the page a data
+    // manager lands on actually reflects what they clicked through to see.
+    const params = this.route.snapshot.queryParamMap;
+    const startParam = params.get('start_date');
+    const endParam = params.get('end_date');
+    if (startParam || endParam) {
+      this.applyFilterFromQueryParams(startParam, endParam);
+    } else {
+      this.resetFilterData();
+    }
     this.initLocationAccess();
+  }
+
+  private applyFilterFromQueryParams(startParam: string | null, endParam: string | null): void {
+    // Parsed as local-calendar-date components (not `new Date(iso)`, which
+    // parses as UTC) so the date picker displays exactly the YYYY-MM-DD it
+    // was given regardless of this browser's own timezone offset.
+    const toLocalDate = (iso: string): Date => {
+      const [y, m, d] = iso.split('-').map(Number);
+      return new Date(y, m - 1, d);
+    };
+    this.startDate = startParam ? toLocalDate(startParam) : undefined;
+    this.endDate = endParam ? toLocalDate(endParam) : undefined;
+    this.filterService.setFilterData({
+      start_date: startParam ?? undefined,
+      end_date: endParam ?? undefined,
+      locations: [],
+      date_type: undefined,
+      ccva_graph_db_source: true,
+    });
   }
 
   dateTypeOptions: { value: string; label: string }[] = [

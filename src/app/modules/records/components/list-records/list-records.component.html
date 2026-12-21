@@ -1,6 +1,21 @@
 <div class="bg-white rounded-lg">
   <app-va-filters [title]="title"></app-va-filters>
 
+  <!-- "X of Y" record count - visible right under the filter bar whenever
+       the dataset is narrowed (search/Filter By/date range/location), so
+       it's clear at a glance that the table below is a subset, not
+       everything. Hidden for the Group By summary/Map, which have their
+       own counts (groupedTotal in the table header, mapPoints.length in
+       its own caption). -->
+  <div class="px-4 -mt-2 mb-2 text-sm text-gray-600" *ngIf="vizType === 'table' && groupBy === 'none'">
+    <span *ngIf="isFilterActive">
+      Showing <strong>{{ totalRecords | number }}</strong> of {{ grandTotalRecords != null ? (grandTotalRecords | number) : '…' }} total records
+    </span>
+    <span *ngIf="!isFilterActive">
+      {{ totalRecords | number }} record{{ totalRecords === 1 ? '' : 's' }}
+    </span>
+  </div>
+
   <!-- DQA analytics hasn't completed a run yet - Table 2's scores have
        nothing to show. Points to where to actually run it rather than
        duplicating that control here. -->
