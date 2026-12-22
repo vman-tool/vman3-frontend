@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
+import { ActivatedRoute, convertToParamMap } from '@angular/router';
 
 import { VaFiltersComponent } from './va-filters.component';
 import { FilterService } from '../../../services/filter.service';
@@ -13,7 +14,19 @@ describe('VaFiltersComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [VaFiltersComponent],
-      providers: [provideHttpClient(), provideHttpClientTesting()]
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        // ngOnInit reads start_date/end_date/date_type off the route's
+        // query params (seeding the filter when arriving via the
+        // dashboard's "View" action) - no query params by default here,
+        // same as every other real consumer landing on this component
+        // without them.
+        {
+          provide: ActivatedRoute,
+          useValue: { snapshot: { queryParamMap: convertToParamMap({}) } },
+        },
+      ],
     })
     .compileComponents();
 

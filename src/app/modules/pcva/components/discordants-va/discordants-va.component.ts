@@ -1,9 +1,9 @@
-import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { ChangeDetectorRef, Component, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { DiscordantsVaService } from '../../services/discordants-va/discordants-va.service';
 import { GenericIndexedDbService } from 'app/shared/services/indexedDB/generic-indexed-db.service';
 import { SettingConfigService } from 'app/modules/settings/services/settings_configs.service';
 import { MatDialog, MatDialogConfig } from '@angular/material/dialog';
-import { catchError, lastValueFrom, map, Observable, throwError } from 'rxjs';
+import { lastValueFrom, Subscription } from 'rxjs';
 import { ViewVaComponent } from 'app/shared/dialogs/view-va/view-va.component';
 import { CodeVaComponent } from '../../dialogs/code-va/code-va.component';
 import { PCVAConfigurations, settingsConfigData } from 'app/modules/settings/interface';
@@ -12,6 +12,7 @@ import { OBJECTKEY_ICD10_INDEXDB } from 'app/shared/constants/pcva.constants';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { assign_coder_chat_name } from '../../helpers/discordants-chats.helpers';
 import { PcvaSettingsService } from 'app/modules/settings/services/pcva-settings.service';
+import { smartSearchFilter } from 'app/shared/utils/smart-search.util';
 
 @Component({
   standalone: false,
@@ -20,19 +21,29 @@ import { PcvaSettingsService } from 'app/modules/settings/services/pcva-settings
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './discordants-va.component.scss'
 })
-export class DiscordantsVaComponent implements OnInit {
-  discordantsVAs$?: Observable<any>;
+export class DiscordantsVaComponent implements OnInit, OnDestroy {
   current_user: any;
   loadingData: boolean = false;
   headers?: string[];
   fieldsMapping: any;
   icdCodes: any;
 
-  pageNumber?: number = 0;
-  pageSizeOptions = [10, 20, 50, 100]
-  limit?: number = 10;
+  // Fetched whole (unpaginated), once - searched/paginated entirely
+  // client-side below, same pattern as the other PCVA list pages. This also
+  // fixes the pre-existing "total records for pagination" TODO, since
+  // totalFiltered is now computed locally instead of relying on a
+  // server-reported total.
+  private allDiscordants: any[] = [];
+  displayedVas: any[] = [];
+  totalFiltered: number = 0;
+  searchTerm: string = '';
+  private discordantsSub?: Subscription;
 
-  pcvaSettings?: PCVAConfigurations; 
+  pageNumber: number = 0;
+  pageSizeOptions = [10, 20, 50, 100]
+  limit: number = 10;
+
+  pcvaSettings?: PCVAConfigurations;
 
 
   constructor(
@@ -41,7 +52,8 @@ export class DiscordantsVaComponent implements OnInit {
       private genericIndexedDbService: GenericIndexedDbService,
       private settingConfigService: SettingConfigService,
       private pcvaSettingsService: PcvaSettingsService,
-      private snackBar: MatSnackBar
+      private snackBar: MatSnackBar,
+      private cdr: ChangeDetectorRef
     ) {}
 
    notificationMessage(message: string): void {
@@ -58,6 +70,10 @@ export class DiscordantsVaComponent implements OnInit {
     this.loadDiscordants()
     this.loadSettings()
     this.loadPCVASettings()
+  }
+
+  ngOnDestroy(): void {
+    this.discordantsSub?.unsubscribe();
   }
 
   async loadSettings(){
@@ -83,33 +99,49 @@ export class DiscordantsVaComponent implements OnInit {
       }
     })
   }
-    
+
   loadDiscordants() {
     this.loadingData = true
-    this.discordantsVAs$ = this.discordantsVaService.getDiscordants(
-        {
-          paging: true,
-          page_number: this.pageNumber,
-          limit: this.limit,
-        },
+    this.discordantsSub?.unsubscribe();
+    this.discordantsSub = this.discordantsVaService.getDiscordants(
+        { paging: false },
         undefined,
         this.current_user?.uuid
-      ).pipe(
-        map((response: any) => {
-          if(!this.headers){
-            this.headers = response?.data[0]?.vaId ? Object.keys(response?.data[0])?.filter((column: string) => column.toLowerCase() !== 'id' && column.toLowerCase() !== 'assignments') : []
+      ).subscribe({
+        next: (response: any) => {
+          this.allDiscordants = response?.data ?? [];
+          if (!this.headers) {
+            this.headers = this.allDiscordants[0]
+              ? Object.keys(this.allDiscordants[0]).filter((column: string) => column.toLowerCase() !== 'id' && column.toLowerCase() !== 'assignments')
+              : [];
           }
-  
-          // TODO: Add total records for pagination to work 
-          
-          this.loadingData = false
-        return response;
-        }),
-        catchError((error: any) => {
-          this.loadingData = false
-          return throwError(() => error);
-        })
-      )
+          this.loadingData = false;
+          this.applySearchAndPaging();
+          this.cdr.detectChanges();
+        },
+        error: () => {
+          this.allDiscordants = [];
+          this.loadingData = false;
+          this.applySearchAndPaging();
+          this.cdr.detectChanges();
+        },
+      });
+    }
+
+    // Bound to the shared <app-smart-search> box's (searchChange) output,
+    // which already debounces internally - this just applies the term.
+    onSmartSearch(term: string): void {
+      this.searchTerm = term;
+      this.pageNumber = 0;
+      this.applySearchAndPaging();
+      this.cdr.detectChanges();
+    }
+
+    private applySearchAndPaging(): void {
+      const filtered = smartSearchFilter(this.allDiscordants, this.headers ?? [], this.searchTerm);
+      this.totalFiltered = filtered.length;
+      const start = this.pageNumber * this.limit;
+      this.displayedVas = filtered.slice(start, start + this.limit);
     }
 
     onOpenVA(va: any){
@@ -162,10 +194,9 @@ export class DiscordantsVaComponent implements OnInit {
     }
 
     onPageChange(event: any) {
-    this.pageNumber = this.pageNumber == 0 && this.pageNumber < event.pageIndex ? event.pageIndex + 1 : this.pageNumber !== 0 && this.pageNumber! > event.pageIndex ? event.pageIndex - 1 : event.pageIndex;
-    this.pageNumber = this.pageNumber! < 0 ? 0 : this.pageNumber;
-    this.limit = Number(event?.pageSize);
-      this.loadDiscordants();
+      this.pageNumber = event?.pageIndex ?? 0;
+      this.limit = Number(event?.pageSize ?? this.limit);
+      this.applySearchAndPaging();
     }
 
 }

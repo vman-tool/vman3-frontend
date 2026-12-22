@@ -1,6 +1,6 @@
-import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit, OnDestroy, ChangeDetectionStrategy } from '@angular/core';
 import { AllAssignedService } from '../../services/all-assigned/all-assigned.service';
-import { catchError, map, Observable, throwError, lastValueFrom } from 'rxjs';
+import { Subscription, lastValueFrom } from 'rxjs';
 import { MatDialog, MatDialogConfig } from '@angular/material/dialog';
 import { ViewVaComponent } from '../../../../shared/dialogs/view-va/view-va.component';
 import { CodeVaComponent } from '../../dialogs/code-va/code-va.component';
@@ -10,6 +10,7 @@ import { FieldMapping, settingsConfigData } from 'app/modules/settings/interface
 import { GenericIndexedDbService } from 'app/shared/services/indexedDB/generic-indexed-db.service';
 import { OBJECTSTORE_ICD10 } from 'app/shared/constants/indexedDB.constants';
 import { OBJECTKEY_ICD10_INDEXDB } from 'app/shared/constants/pcva.constants';
+import { smartSearchFilter } from 'app/shared/utils/smart-search.util';
 
 @Component({
   standalone: false,
@@ -18,8 +19,7 @@ import { OBJECTKEY_ICD10_INDEXDB } from 'app/shared/constants/pcva.constants';
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './all-assigned.component.scss'
 })
-export class AllAssignedComponent implements OnInit {
-  assignedVas$?: Observable<any>
+export class AllAssignedComponent implements OnInit, OnDestroy {
   loadingData: boolean = false;
   current_user?: any;
 
@@ -43,23 +43,42 @@ export class AllAssignedComponent implements OnInit {
 
   pageNumber: number = 0;
   pageSizeOptions = [10, 20, 50, 100]
-  limit?: number;
-  paging?: boolean;
+  limit: number = 10;
   icdCodes?: any;
   fieldsMapping?: FieldMapping;
 
+  // A coder's assigned set is fetched whole (unpaginated), once - "smart"
+  // search means matching on ANY column (VA ID fragment, location,
+  // interviewer, ...), which only makes sense once the full set is already
+  // in memory; filtering/paging below both happen entirely client-side
+  // against this.
+  private allAssignedVas: any[] = [];
+  displayedVas: any[] = [];
+  totalFiltered: number = 0;
+
+  // Set by the shared <app-smart-search> box's (searchChange) output -
+  // see onSmartSearch() below.
+  searchTerm: string = '';
+
+  private assignedVasSub?: Subscription;
+
   constructor(
-    private allAssignedService: AllAssignedService, 
+    private allAssignedService: AllAssignedService,
     public dialog: MatDialog,
     private pcvaSettingsService: PcvaSettingsService,
     private settingConfigService: SettingConfigService,
-    private genericIndexedDbService: GenericIndexedDbService
+    private genericIndexedDbService: GenericIndexedDbService,
+    private cdr: ChangeDetectorRef
   ){}
 
   ngOnInit(): void {
     this.current_user = JSON.parse(localStorage.getItem('current_user') || '{}');
     this.loadAssignedVas();
     this.getVASettings();
+  }
+
+  ngOnDestroy(): void {
+    this.assignedVasSub?.unsubscribe();
   }
 
   async getVASettings(): Promise<void> {
@@ -85,33 +104,59 @@ export class AllAssignedComponent implements OnInit {
     }
   }
 
-  loadAssignedVas() {
-    this.loadingData = true
-    this.assignedVas$ = this.allAssignedService.getAssignedVARecords(
-      {
-        paging: true,
-        page_number: this.pageNumber + 1,
-        limit: this.limit,
-      },
+  loadAssignedVas(): void {
+    this.loadingData = true;
+    this.assignedVasSub?.unsubscribe();
+    this.assignedVasSub = this.allAssignedService.getAssignedVARecords(
+      { paging: false },
       "false",
       undefined,
       this.current_user?.uuid
-    ).pipe(
-      map((response: any) => {
-        this.loadingData = false
-        return response;
-      }),
-      catchError((error: any) => {
-        this.loadingData = false
-        return throwError(() => error);
-      })
-    )
+    ).subscribe({
+      next: (response: any) => {
+        this.allAssignedVas = response?.data ?? [];
+        this.loadingData = false;
+        this.applySearchAndPaging();
+        // Neither this HTTP response nor the setTimeout in
+        // onSearchTermChange() below run inside a template event Angular
+        // already checks afterwards on its own - without this, the table
+        // (and the loading spinner going away) never actually renders the
+        // update, exactly like VaFiltersComponent's own forkJoin callback
+        // before it got the same fix.
+        this.cdr.detectChanges();
+      },
+      error: () => {
+        this.allAssignedVas = [];
+        this.loadingData = false;
+        this.applySearchAndPaging();
+        this.cdr.detectChanges();
+      },
+    });
+  }
+
+  // Bound to the shared <app-smart-search> box's (searchChange) output,
+  // which already debounces internally - this just applies the term.
+  onSmartSearch(term: string): void {
+    this.searchTerm = term;
+    this.pageNumber = 0;
+    this.applySearchAndPaging();
+    this.cdr.detectChanges();
+  }
+
+  // Matches if the term appears anywhere (not just as a prefix) in ANY
+  // visible column's value - a coder might only remember a fragment of a
+  // VA ID, or want to search by location/interviewer instead of the ID.
+  private applySearchAndPaging(): void {
+    const filtered = smartSearchFilter(this.allAssignedVas, this.columns.map(c => c.key), this.searchTerm);
+    this.totalFiltered = filtered.length;
+    const start = this.pageNumber * this.limit;
+    this.displayedVas = filtered.slice(start, start + this.limit);
   }
 
   onPageChange(event: any) {
     this.pageNumber = event?.pageIndex ?? 0;
     this.limit = Number(event?.pageSize ?? this.limit);
-    this.loadAssignedVas();
+    this.applySearchAndPaging();
   }
 
   onOpenVA(va: any){
@@ -125,7 +170,7 @@ export class AllAssignedComponent implements OnInit {
     }
     this.dialog.open(ViewVaComponent, dialogConfig)
   }
-  
+
   async onCodeVA(va: any){
     await this.getVASettings();
 
