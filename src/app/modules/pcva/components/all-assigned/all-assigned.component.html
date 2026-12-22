@@ -10,13 +10,9 @@
          assigned set - filtered entirely client-side (see
          applySearchAndPaging()), auto-triggered on every keystroke
          (debounced) rather than needing a Search/Clear button. -->
-    <div class="flex items-center gap-2 px-4 py-3 border-b border-gray-200">
-      <div class="relative">
-        <i class="ph-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
-        <input type="text" [(ngModel)]="searchTerm" (ngModelChange)="onSearchTermChange()"
-          placeholder="Search VA ID, location, interviewer..."
-          class="pl-8 pr-3 py-2 w-72 text-sm border border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500" />
-      </div>
+    <div class="px-4 py-3 border-b border-gray-200">
+      <app-smart-search placeholder="Search VA ID, location, interviewer..."
+        (searchChange)="onSmartSearch($event)"></app-smart-search>
     </div>
 
     <div class="overflow-x-auto">

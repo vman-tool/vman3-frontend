@@ -1,6 +1,6 @@
-import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { ChangeDetectorRef, Component, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { CodedVaService } from '../../services/coded-va/coded-va.service';
-import { catchError, lastValueFrom, map, Observable, throwError } from 'rxjs';
+import { lastValueFrom, Subscription } from 'rxjs';
 import { ViewVaComponent } from 'app/shared/dialogs/view-va/view-va.component';
 import { MatDialog, MatDialogConfig } from '@angular/material/dialog';
 import { CodeVaComponent } from '../../dialogs/code-va/code-va.component';
@@ -10,6 +10,7 @@ import { OBJECTKEY_ICD10_INDEXDB } from 'app/shared/constants/pcva.constants';
 import { settingsConfigData } from 'app/modules/settings/interface';
 import { PcvaSettingsService } from 'app/modules/settings/services/pcva-settings.service';
 import { SettingConfigService } from 'app/modules/settings/services/settings_configs.service';
+import { smartSearchFilter } from 'app/shared/utils/smart-search.util';
 
 @Component({
   standalone: false,
@@ -18,10 +19,17 @@ import { SettingConfigService } from 'app/modules/settings/services/settings_con
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './coded-va.component.scss'
 })
-export class CodedVaComponent implements OnInit {
+export class CodedVaComponent implements OnInit, OnDestroy {
   current_user: any;
-  codedVas$?: Observable<any>;
   loadingData: boolean = false;
+
+  // Fetched whole (unpaginated), once - searched/paginated entirely
+  // client-side below, same pattern as Assigned VA's smart search.
+  private allCodedVas: any[] = [];
+  displayedVas: any[] = [];
+  totalFiltered: number = 0;
+  searchTerm: string = '';
+  private codedVasSub?: Subscription;
   /**
    * Fixed columns, replacing Object.keys() of the first record.
    *
@@ -42,9 +50,9 @@ export class CodedVaComponent implements OnInit {
   ];
   enableMLIntegration = false;
   
-  pageNumber?: number = 0;
+  pageNumber: number = 0;
   pageSizeOptions = [10, 20, 50, 100]
-  limit?: number;
+  limit: number = 10;
   fieldsMapping: any;
   icdCodes: any;
 
@@ -53,15 +61,20 @@ export class CodedVaComponent implements OnInit {
     private codedVaService: CodedVaService,
     public dialog: MatDialog,
     private genericIndexedDbService: GenericIndexedDbService,
-    private settingConfigService: SettingConfigService
+    private settingConfigService: SettingConfigService,
+    private cdr: ChangeDetectorRef
   ) {}
-  
+
   ngOnInit() {
     this.current_user = JSON.parse(localStorage.getItem('current_user') || "")
     this.buildColumns()
     this.loadCodedVAs()
     this.loadSettings()
     this.loadMlFlag()
+  }
+
+  ngOnDestroy(): void {
+    this.codedVasSub?.unsubscribe();
   }
 
   async loadSettings(){
@@ -105,26 +118,43 @@ export class CodedVaComponent implements OnInit {
   }
 
   loadCodedVAs() {
-      this.loadingData = true
-    this.codedVas$ = this.codedVaService.getCodedVARecords(
-        {
-          paging: true,
-          page_number: this.pageNumber,
-          limit: this.limit,
-        },
-        undefined,
-        this.current_user?.uuid
-      ).pipe(
-        map((response: any) => {
-          this.loadingData = false
-         return response;
-        }),
-        catchError((error: any) => {
-          this.loadingData = false
-          return throwError(() => error);
-        })
-      )
-    }
+    this.loadingData = true;
+    this.codedVasSub?.unsubscribe();
+    this.codedVasSub = this.codedVaService.getCodedVARecords(
+      { paging: false },
+      undefined,
+      this.current_user?.uuid
+    ).subscribe({
+      next: (response: any) => {
+        this.allCodedVas = response?.data ?? [];
+        this.loadingData = false;
+        this.applySearchAndPaging();
+        this.cdr.detectChanges();
+      },
+      error: () => {
+        this.allCodedVas = [];
+        this.loadingData = false;
+        this.applySearchAndPaging();
+        this.cdr.detectChanges();
+      },
+    });
+  }
+
+  // Bound to the shared <app-smart-search> box's (searchChange) output,
+  // which already debounces internally - this just applies the term.
+  onSmartSearch(term: string): void {
+    this.searchTerm = term;
+    this.pageNumber = 0;
+    this.applySearchAndPaging();
+    this.cdr.detectChanges();
+  }
+
+  private applySearchAndPaging(): void {
+    const filtered = smartSearchFilter(this.allCodedVas, this.columns.map(c => c.key), this.searchTerm);
+    this.totalFiltered = filtered.length;
+    const start = this.pageNumber * this.limit;
+    this.displayedVas = filtered.slice(start, start + this.limit);
+  }
 
     onOpenVA(va: any){
       let dialogConfig = new MatDialogConfig();
@@ -167,9 +197,8 @@ export class CodedVaComponent implements OnInit {
       }
   
     onPageChange(event: any) {
-    this.pageNumber = this.pageNumber == 0 && this.pageNumber < event.pageIndex ? event.pageIndex + 1 : this.pageNumber !== 0 && this.pageNumber! > event.pageIndex ? event.pageIndex - 1 : event.pageIndex;
-    this.pageNumber = this.pageNumber! < 0 ? 0 : this.pageNumber;
-    this.limit = Number(event?.pageSize);
-      this.loadCodedVAs();
+      this.pageNumber = event?.pageIndex ?? 0;
+      this.limit = Number(event?.pageSize ?? this.limit);
+      this.applySearchAndPaging();
     }
 }

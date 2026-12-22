@@ -10,6 +10,7 @@ import { FieldMapping, settingsConfigData } from 'app/modules/settings/interface
 import { GenericIndexedDbService } from 'app/shared/services/indexedDB/generic-indexed-db.service';
 import { OBJECTSTORE_ICD10 } from 'app/shared/constants/indexedDB.constants';
 import { OBJECTKEY_ICD10_INDEXDB } from 'app/shared/constants/pcva.constants';
+import { smartSearchFilter } from 'app/shared/utils/smart-search.util';
 
 @Component({
   standalone: false,
@@ -55,11 +56,9 @@ export class AllAssignedComponent implements OnInit, OnDestroy {
   displayedVas: any[] = [];
   totalFiltered: number = 0;
 
-  // Auto-search as you type - no Search/Clear buttons. Debounced so every
-  // keystroke doesn't re-filter immediately; clearing the box (empty term)
-  // falls back to the full set on its own.
+  // Set by the shared <app-smart-search> box's (searchChange) output -
+  // see onSmartSearch() below.
   searchTerm: string = '';
-  private searchDebounceHandle?: ReturnType<typeof setTimeout>;
 
   private assignedVasSub?: Subscription;
 
@@ -80,7 +79,6 @@ export class AllAssignedComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.assignedVasSub?.unsubscribe();
-    if (this.searchDebounceHandle) clearTimeout(this.searchDebounceHandle);
   }
 
   async getVASettings(): Promise<void> {
@@ -136,28 +134,20 @@ export class AllAssignedComponent implements OnInit, OnDestroy {
     });
   }
 
-  // 200ms is enough to feel instant on a coder's own assigned set while not
-  // re-filtering on every single keystroke.
-  onSearchTermChange(): void {
-    if (this.searchDebounceHandle) clearTimeout(this.searchDebounceHandle);
-    this.searchDebounceHandle = setTimeout(() => {
-      this.pageNumber = 0;
-      this.applySearchAndPaging();
-      this.cdr.detectChanges();
-    }, 200);
+  // Bound to the shared <app-smart-search> box's (searchChange) output,
+  // which already debounces internally - this just applies the term.
+  onSmartSearch(term: string): void {
+    this.searchTerm = term;
+    this.pageNumber = 0;
+    this.applySearchAndPaging();
+    this.cdr.detectChanges();
   }
 
   // Matches if the term appears anywhere (not just as a prefix) in ANY
   // visible column's value - a coder might only remember a fragment of a
   // VA ID, or want to search by location/interviewer instead of the ID.
   private applySearchAndPaging(): void {
-    const term = this.searchTerm.trim().toLowerCase();
-    const filtered = term
-      ? this.allAssignedVas.filter(va =>
-          this.columns.some(c => String(va?.[c.key] ?? '').toLowerCase().includes(term))
-        )
-      : this.allAssignedVas;
-
+    const filtered = smartSearchFilter(this.allAssignedVas, this.columns.map(c => c.key), this.searchTerm);
     this.totalFiltered = filtered.length;
     const start = this.pageNumber * this.limit;
     this.displayedVas = filtered.slice(start, start + this.limit);
