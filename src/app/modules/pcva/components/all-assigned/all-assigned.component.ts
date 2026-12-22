@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, ChangeDetectionStrategy } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit, OnDestroy, ChangeDetectionStrategy } from '@angular/core';
 import { AllAssignedService } from '../../services/all-assigned/all-assigned.service';
 import { Subscription, lastValueFrom } from 'rxjs';
 import { MatDialog, MatDialogConfig } from '@angular/material/dialog';
@@ -68,7 +68,8 @@ export class AllAssignedComponent implements OnInit, OnDestroy {
     public dialog: MatDialog,
     private pcvaSettingsService: PcvaSettingsService,
     private settingConfigService: SettingConfigService,
-    private genericIndexedDbService: GenericIndexedDbService
+    private genericIndexedDbService: GenericIndexedDbService,
+    private cdr: ChangeDetectorRef
   ){}
 
   ngOnInit(): void {
@@ -118,11 +119,19 @@ export class AllAssignedComponent implements OnInit, OnDestroy {
         this.allAssignedVas = response?.data ?? [];
         this.loadingData = false;
         this.applySearchAndPaging();
+        // Neither this HTTP response nor the setTimeout in
+        // onSearchTermChange() below run inside a template event Angular
+        // already checks afterwards on its own - without this, the table
+        // (and the loading spinner going away) never actually renders the
+        // update, exactly like VaFiltersComponent's own forkJoin callback
+        // before it got the same fix.
+        this.cdr.detectChanges();
       },
       error: () => {
         this.allAssignedVas = [];
         this.loadingData = false;
         this.applySearchAndPaging();
+        this.cdr.detectChanges();
       },
     });
   }
@@ -134,6 +143,7 @@ export class AllAssignedComponent implements OnInit, OnDestroy {
     this.searchDebounceHandle = setTimeout(() => {
       this.pageNumber = 0;
       this.applySearchAndPaging();
+      this.cdr.detectChanges();
     }, 200);
   }
 
