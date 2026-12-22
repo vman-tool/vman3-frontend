@@ -7,6 +7,27 @@
   </div>
 
   <div class="overflow-hidden bg-white rounded-lg border border-gray-200 shadow-sm">
+    <!-- Lets a coder jump straight to one VA within their own assigned set,
+         rather than paging through the whole list looking for it. Filters
+         server-side via the /pcva/va-assignments endpoint's existing va_id
+         query param. -->
+    <div class="flex items-center gap-2 px-4 py-3 border-b border-gray-200">
+      <div class="relative">
+        <i class="ph-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
+        <input type="text" [(ngModel)]="searchVaId" (keyup.enter)="onSearch()"
+          placeholder="Search by VA ID"
+          class="pl-8 pr-3 py-2 w-64 text-sm border border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500" />
+      </div>
+      <button type="button" (click)="onSearch()"
+        class="px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-md hover:bg-blue-700" title="Search">
+        Search
+      </button>
+      <button type="button" (click)="onClearSearch()" *ngIf="appliedSearchVaId"
+        class="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 rounded-md hover:bg-gray-200" title="Clear search">
+        Clear
+      </button>
+    </div>
+
     <div class="overflow-x-auto">
       <table class="w-full text-sm table-fixed">
         <thead class="sticky top-0 z-10 bg-gray-50">
@@ -21,12 +42,20 @@
         <tbody>
           <tr *ngFor="let va of params?.assignedVas?.data"
             class="border-b border-gray-100 hover:bg-gray-50">
-            <td *ngFor="let column of columns" class="px-4 py-2.5 text-gray-800">
-              <!-- A VA ID is far too long for its column; clip it and put the
-                   whole value in the tooltip, as the assign dialogs do. -->
-              <span *ngIf="column.truncate; else plainCell"
-                class="block truncate" [title]="va[column.key]">{{ va[column.key] ?? '—' }}</span>
-              <ng-template #plainCell>{{ va[column.key] ?? '—' }}</ng-template>
+            <td *ngFor="let column of columns" class="px-4 py-2.5 text-gray-800"
+              [ngClass]="column.key === 'vaId' ? 'max-w-0 overflow-hidden whitespace-nowrap text-ellipsis' : ''">
+              <!-- VA ID: click-to-copy popover, same pattern as VA Records/
+                   CCVA/Compare CoD, instead of a hover-only tooltip. -->
+              <app-copyable-id *ngIf="column.key === 'vaId'; else plainOrTruncate"
+                [value]="va[column.key]"></app-copyable-id>
+              <ng-template #plainOrTruncate>
+                <!-- Every other long value (e.g. Interviewer) is far too long
+                     for its column; clip it and put the whole value in the
+                     tooltip, as the assign dialogs do. -->
+                <span *ngIf="column.truncate; else plainCell"
+                  class="block truncate" [title]="va[column.key]">{{ va[column.key] ?? '—' }}</span>
+                <ng-template #plainCell>{{ va[column.key] ?? '—' }}</ng-template>
+              </ng-template>
             </td>
 
             <td class="px-4 py-2.5 text-center whitespace-nowrap">

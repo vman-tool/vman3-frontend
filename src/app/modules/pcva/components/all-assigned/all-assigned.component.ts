@@ -48,6 +48,13 @@ export class AllAssignedComponent implements OnInit {
   icdCodes?: any;
   fieldsMapping?: FieldMapping;
 
+  // Searches by VA ID within this coder's own assigned set - the backend
+  // (/pcva/va-assignments) already accepts a va_id query param, so this
+  // just feeds the value getAssignedVARecords() was already wired to send
+  // (previously hardcoded to undefined).
+  searchVaId: string = '';
+  appliedSearchVaId?: string;
+
   constructor(
     private allAssignedService: AllAssignedService, 
     public dialog: MatDialog,
@@ -94,7 +101,7 @@ export class AllAssignedComponent implements OnInit {
         limit: this.limit,
       },
       "false",
-      undefined,
+      this.appliedSearchVaId || undefined,
       this.current_user?.uuid
     ).pipe(
       map((response: any) => {
@@ -111,6 +118,19 @@ export class AllAssignedComponent implements OnInit {
   onPageChange(event: any) {
     this.pageNumber = event?.pageIndex ?? 0;
     this.limit = Number(event?.pageSize ?? this.limit);
+    this.loadAssignedVas();
+  }
+
+  onSearch(): void {
+    this.appliedSearchVaId = this.searchVaId.trim();
+    this.pageNumber = 0;
+    this.loadAssignedVas();
+  }
+
+  onClearSearch(): void {
+    this.searchVaId = '';
+    this.appliedSearchVaId = undefined;
+    this.pageNumber = 0;
     this.loadAssignedVas();
   }
 
