@@ -22,6 +22,7 @@ import { ConcordantVaComponent } from './components/concordant-va/concordant-va.
 import { CustomDropdownComponent } from '../../shared/components/custom-dropdown/custom-dropdown.component';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { CopyableIdComponent } from '../../shared/components/copyable-id/copyable-id.component';
+import { SmartSearchComponent } from '../../shared/components/smart-search/smart-search.component';
 
 
 
@@ -54,7 +55,8 @@ import { ModuleHeaderComponent } from 'app/shared/components/module-header/modul
     JoinIcdCodesPipe,
     CustomDropdownComponent,
     MatProgressSpinnerModule,
-    CopyableIdComponent
+    CopyableIdComponent,
+    SmartSearchComponent
   ],
   exports: [
     PcvaComponent

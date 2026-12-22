@@ -1,4 +1,4 @@
-<div *ngIf="{ concordantVas: concordantVas$ | async } as params">
+<div>
 
   <!-- The threshold is configurable, so the list says which one produced it
        rather than leaving the reader to guess why a VA is here. -->
@@ -10,11 +10,16 @@
     underlying cause<span *ngIf="assignmentLimit">, out of {{ assignmentLimit }} assigned per record</span>.
   </p>
 
-  <div *ngIf="!params?.concordantVas && loadingData" class="mb-2">
+  <div *ngIf="!displayedVas.length && loadingData" class="mb-2">
     <mat-progress-bar color="'blue'" [mode]="'indeterminate'"></mat-progress-bar>
   </div>
 
   <div class="overflow-hidden bg-white rounded-lg border border-gray-200 shadow-sm">
+    <div class="px-4 py-3 border-b border-gray-200">
+      <app-smart-search placeholder="Search VA ID, location, cause..."
+        (searchChange)="onSmartSearch($event)"></app-smart-search>
+    </div>
+
     <div class="overflow-x-auto">
       <table class="w-full text-sm table-fixed">
         <thead class="sticky top-0 z-10 bg-gray-50">
@@ -28,7 +33,7 @@
         </thead>
 
         <tbody>
-          <tr *ngFor="let va of params?.concordantVas?.data" class="border-b border-gray-100 hover:bg-gray-50">
+          <tr *ngFor="let va of displayedVas" class="border-b border-gray-100 hover:bg-gray-50">
             <td *ngFor="let column of columns" class="px-4 py-2.5 text-gray-800">
               <span *ngIf="column.truncate; else plainCell" class="block truncate"
                 [title]="va[column.key]">{{ va[column.key] ?? '—' }}</span>
@@ -51,18 +56,18 @@
             </td>
           </tr>
 
-          <tr *ngIf="!params?.concordantVas?.data?.length && !loadingData">
+          <tr *ngIf="!displayedVas.length && !loadingData">
             <td [attr.colspan]="columns.length + 2" class="px-4 py-12 text-center text-gray-500">
-              No VA record has reached the concordance threshold yet.
+              {{ searchTerm ? 'No concordant VA matches your search.' : 'No VA record has reached the concordance threshold yet.' }}
             </td>
           </tr>
         </tbody>
       </table>
     </div>
 
-    <div class="px-4 py-2 bg-white border-t border-gray-200" *ngIf="params?.concordantVas?.total > 0">
+    <div class="px-4 py-2 bg-white border-t border-gray-200" *ngIf="totalFiltered > 0">
       <mat-paginator [showFirstLastButtons]="true" [pageSizeOptions]="pageSizeOptions"
-        [length]="$safeNavigationMigration(params?.concordantVas?.total)" [pageIndex]="pageNumber" [pageSize]="limit"
+        [length]="totalFiltered" [pageIndex]="pageNumber" [pageSize]="limit"
         (page)="onPageChange($event)"></mat-paginator>
     </div>
   </div>

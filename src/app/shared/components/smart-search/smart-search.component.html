@@ -1,0 +1,9 @@
+<div class="flex items-center" [ngClass]="alignRight ? 'justify-end' : ''">
+  <div class="relative">
+    <i class="ph-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
+    <input type="text" [(ngModel)]="term" (ngModelChange)="onInputChange()"
+      [placeholder]="placeholder"
+      [ngClass]="widthClass"
+      class="pl-8 pr-3 py-2 text-sm border border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500" />
+  </div>
+</div>
