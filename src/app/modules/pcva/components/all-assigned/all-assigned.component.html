@@ -1,31 +1,22 @@
-<div *ngIf="{
-  assignedVas: assignedVas$ | async
-} as params">
+<div>
 
-  <div *ngIf="!params?.assignedVas && loadingData" class="mb-2">
+  <div *ngIf="!displayedVas.length && loadingData" class="mb-2">
     <mat-progress-bar color="'blue'" [mode]="'indeterminate'"></mat-progress-bar>
   </div>
 
   <div class="overflow-hidden bg-white rounded-lg border border-gray-200 shadow-sm">
-    <!-- Lets a coder jump straight to one VA within their own assigned set,
-         rather than paging through the whole list looking for it. Filters
-         server-side via the /pcva/va-assignments endpoint's existing va_id
-         query param. -->
+    <!-- Smart search: matches a fragment of the VA ID anywhere (not just a
+         prefix), or a location/interviewer value, against this coder's own
+         assigned set - filtered entirely client-side (see
+         applySearchAndPaging()), auto-triggered on every keystroke
+         (debounced) rather than needing a Search/Clear button. -->
     <div class="flex items-center gap-2 px-4 py-3 border-b border-gray-200">
       <div class="relative">
         <i class="ph-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
-        <input type="text" [(ngModel)]="searchVaId" (keyup.enter)="onSearch()"
-          placeholder="Search by VA ID"
-          class="pl-8 pr-3 py-2 w-64 text-sm border border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500" />
+        <input type="text" [(ngModel)]="searchTerm" (ngModelChange)="onSearchTermChange()"
+          placeholder="Search VA ID, location, interviewer..."
+          class="pl-8 pr-3 py-2 w-72 text-sm border border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500" />
       </div>
-      <button type="button" (click)="onSearch()"
-        class="px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-md hover:bg-blue-700" title="Search">
-        Search
-      </button>
-      <button type="button" (click)="onClearSearch()" *ngIf="appliedSearchVaId"
-        class="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 rounded-md hover:bg-gray-200" title="Clear search">
-        Clear
-      </button>
     </div>
 
     <div class="overflow-x-auto">
@@ -40,7 +31,7 @@
         </thead>
 
         <tbody>
-          <tr *ngFor="let va of params?.assignedVas?.data"
+          <tr *ngFor="let va of displayedVas"
             class="border-b border-gray-100 hover:bg-gray-50">
             <td *ngFor="let column of columns" class="px-4 py-2.5 text-gray-800"
               [ngClass]="column.key === 'vaId' ? 'max-w-0 overflow-hidden whitespace-nowrap text-ellipsis' : ''">
@@ -66,18 +57,18 @@
             </td>
           </tr>
 
-          <tr *ngIf="!params?.assignedVas?.data?.length && !loadingData">
+          <tr *ngIf="!displayedVas.length && !loadingData">
             <td [attr.colspan]="columns.length + 1" class="px-4 py-12 text-center text-gray-500">
-              No VA record has been assigned to you yet.
+              {{ searchTerm ? 'No assigned VA matches your search.' : 'No VA record has been assigned to you yet.' }}
             </td>
           </tr>
         </tbody>
       </table>
     </div>
 
-    <div class="px-4 py-2 bg-white border-t border-gray-200" *ngIf="params?.assignedVas?.total > 0">
+    <div class="px-4 py-2 bg-white border-t border-gray-200" *ngIf="totalFiltered > 0">
       <mat-paginator [showFirstLastButtons]="true" [pageSizeOptions]="pageSizeOptions"
-        [length]="$safeNavigationMigration(params?.assignedVas?.total)" [pageIndex]="pageNumber" [pageSize]="limit"
+        [length]="totalFiltered" [pageIndex]="pageNumber" [pageSize]="limit"
         (page)="onPageChange($event)"></mat-paginator>
     </div>
   </div>
