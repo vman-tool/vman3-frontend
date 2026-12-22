@@ -384,7 +384,7 @@ describe('ListRecordsComponent', () => {
       expect(component.groupBy).toBe('ccvaCauseBroad');
       expect(component.pageNumber).toBe(1);
       expect(groupedSpy).toHaveBeenCalledWith(
-        'ccvaCauseBroad', undefined, undefined, [], 'none', '', undefined, undefined
+        'ccvaCauseBroad', undefined, undefined, [], 'none', '', undefined, undefined, undefined
       );
     });
 
@@ -413,7 +413,7 @@ describe('ListRecordsComponent', () => {
       component.onGroupByChange('ccvaCauseBroad');
 
       expect(groupedSpy).toHaveBeenCalledWith(
-        'ccvaCauseBroad', undefined, undefined, [], 'none', '', 'ccvaCauseMajor', 'Malaria'
+        'ccvaCauseBroad', undefined, undefined, [], 'none', '', 'ccvaCauseMajor', 'Malaria', undefined
       );
     });
 
