@@ -1,6 +1,6 @@
-import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnInit, OnDestroy, ChangeDetectionStrategy } from '@angular/core';
 import { AllAssignedService } from '../../services/all-assigned/all-assigned.service';
-import { catchError, map, Observable, throwError, lastValueFrom } from 'rxjs';
+import { Subscription, lastValueFrom } from 'rxjs';
 import { MatDialog, MatDialogConfig } from '@angular/material/dialog';
 import { ViewVaComponent } from '../../../../shared/dialogs/view-va/view-va.component';
 import { CodeVaComponent } from '../../dialogs/code-va/code-va.component';
@@ -18,8 +18,7 @@ import { OBJECTKEY_ICD10_INDEXDB } from 'app/shared/constants/pcva.constants';
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './all-assigned.component.scss'
 })
-export class AllAssignedComponent implements OnInit {
-  assignedVas$?: Observable<any>
+export class AllAssignedComponent implements OnInit, OnDestroy {
   loadingData: boolean = false;
   current_user?: any;
 
@@ -43,20 +42,29 @@ export class AllAssignedComponent implements OnInit {
 
   pageNumber: number = 0;
   pageSizeOptions = [10, 20, 50, 100]
-  limit?: number;
-  paging?: boolean;
+  limit: number = 10;
   icdCodes?: any;
   fieldsMapping?: FieldMapping;
 
-  // Searches by VA ID within this coder's own assigned set - the backend
-  // (/pcva/va-assignments) already accepts a va_id query param, so this
-  // just feeds the value getAssignedVARecords() was already wired to send
-  // (previously hardcoded to undefined).
-  searchVaId: string = '';
-  appliedSearchVaId?: string;
+  // A coder's assigned set is fetched whole (unpaginated), once - "smart"
+  // search means matching on ANY column (VA ID fragment, location,
+  // interviewer, ...), which only makes sense once the full set is already
+  // in memory; filtering/paging below both happen entirely client-side
+  // against this.
+  private allAssignedVas: any[] = [];
+  displayedVas: any[] = [];
+  totalFiltered: number = 0;
+
+  // Auto-search as you type - no Search/Clear buttons. Debounced so every
+  // keystroke doesn't re-filter immediately; clearing the box (empty term)
+  // falls back to the full set on its own.
+  searchTerm: string = '';
+  private searchDebounceHandle?: ReturnType<typeof setTimeout>;
+
+  private assignedVasSub?: Subscription;
 
   constructor(
-    private allAssignedService: AllAssignedService, 
+    private allAssignedService: AllAssignedService,
     public dialog: MatDialog,
     private pcvaSettingsService: PcvaSettingsService,
     private settingConfigService: SettingConfigService,
@@ -67,6 +75,11 @@ export class AllAssignedComponent implements OnInit {
     this.current_user = JSON.parse(localStorage.getItem('current_user') || '{}');
     this.loadAssignedVas();
     this.getVASettings();
+  }
+
+  ngOnDestroy(): void {
+    this.assignedVasSub?.unsubscribe();
+    if (this.searchDebounceHandle) clearTimeout(this.searchDebounceHandle);
   }
 
   async getVASettings(): Promise<void> {
@@ -92,46 +105,58 @@ export class AllAssignedComponent implements OnInit {
     }
   }
 
-  loadAssignedVas() {
-    this.loadingData = true
-    this.assignedVas$ = this.allAssignedService.getAssignedVARecords(
-      {
-        paging: true,
-        page_number: this.pageNumber + 1,
-        limit: this.limit,
-      },
+  loadAssignedVas(): void {
+    this.loadingData = true;
+    this.assignedVasSub?.unsubscribe();
+    this.assignedVasSub = this.allAssignedService.getAssignedVARecords(
+      { paging: false },
       "false",
-      this.appliedSearchVaId || undefined,
+      undefined,
       this.current_user?.uuid
-    ).pipe(
-      map((response: any) => {
-        this.loadingData = false
-        return response;
-      }),
-      catchError((error: any) => {
-        this.loadingData = false
-        return throwError(() => error);
-      })
-    )
+    ).subscribe({
+      next: (response: any) => {
+        this.allAssignedVas = response?.data ?? [];
+        this.loadingData = false;
+        this.applySearchAndPaging();
+      },
+      error: () => {
+        this.allAssignedVas = [];
+        this.loadingData = false;
+        this.applySearchAndPaging();
+      },
+    });
+  }
+
+  // 200ms is enough to feel instant on a coder's own assigned set while not
+  // re-filtering on every single keystroke.
+  onSearchTermChange(): void {
+    if (this.searchDebounceHandle) clearTimeout(this.searchDebounceHandle);
+    this.searchDebounceHandle = setTimeout(() => {
+      this.pageNumber = 0;
+      this.applySearchAndPaging();
+    }, 200);
+  }
+
+  // Matches if the term appears anywhere (not just as a prefix) in ANY
+  // visible column's value - a coder might only remember a fragment of a
+  // VA ID, or want to search by location/interviewer instead of the ID.
+  private applySearchAndPaging(): void {
+    const term = this.searchTerm.trim().toLowerCase();
+    const filtered = term
+      ? this.allAssignedVas.filter(va =>
+          this.columns.some(c => String(va?.[c.key] ?? '').toLowerCase().includes(term))
+        )
+      : this.allAssignedVas;
+
+    this.totalFiltered = filtered.length;
+    const start = this.pageNumber * this.limit;
+    this.displayedVas = filtered.slice(start, start + this.limit);
   }
 
   onPageChange(event: any) {
     this.pageNumber = event?.pageIndex ?? 0;
     this.limit = Number(event?.pageSize ?? this.limit);
-    this.loadAssignedVas();
-  }
-
-  onSearch(): void {
-    this.appliedSearchVaId = this.searchVaId.trim();
-    this.pageNumber = 0;
-    this.loadAssignedVas();
-  }
-
-  onClearSearch(): void {
-    this.searchVaId = '';
-    this.appliedSearchVaId = undefined;
-    this.pageNumber = 0;
-    this.loadAssignedVas();
+    this.applySearchAndPaging();
   }
 
   onOpenVA(va: any){
@@ -145,7 +170,7 @@ export class AllAssignedComponent implements OnInit {
     }
     this.dialog.open(ViewVaComponent, dialogConfig)
   }
-  
+
   async onCodeVA(va: any){
     await this.getVASettings();
 
