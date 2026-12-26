@@ -185,6 +185,10 @@ export class LoginComponent implements OnInit, AfterViewInit {
           panelClass: 'snack-success',
           duration: 6 * 1000,
         })
+        // Settle this immediately - the HTTP callback fires outside anything
+        // zoneless CD is notified about, so the modal/spinner would otherwise
+        // stay on their stale value until some unrelated click forces a render.
+        this.cdr.detectChanges();
       },
       error: (error: any) => {
         this.forgotPasswordLoading = false;
@@ -196,6 +200,7 @@ export class LoginComponent implements OnInit, AfterViewInit {
           verticalPosition: this.verticalPosition,
           duration: 5 * 1000,
         })
+        this.cdr.detectChanges();
       }
     })
   }
